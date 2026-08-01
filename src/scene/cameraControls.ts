@@ -1,0 +1,83 @@
+export interface CameraRig {
+  yaw: number;
+  pitch: number;
+  distance: number;
+}
+
+export interface TravelerCameraRig extends CameraRig {
+  target: Vector3Like;
+}
+
+const DEFAULT_CAMERA: CameraRig = {
+  yaw: -0.72,
+  pitch: 0.82,
+  distance: 760
+};
+
+export function clampCameraDistance(distance: number): number {
+  return Math.min(900, Math.max(18, distance));
+}
+
+export function clampCameraPitch(pitch: number): number {
+  return Math.min(1.28, Math.max(0.24, pitch));
+}
+
+export function getDefaultCameraRig(): CameraRig {
+  return { ...DEFAULT_CAMERA };
+}
+
+export function getTravelerCameraRig(traveler: Vector3Like, heading: number): TravelerCameraRig {
+  return {
+    target: {
+      x: traveler.x + Math.sin(heading) * 4.5,
+      y: traveler.y + 1.25,
+      z: traveler.z + Math.cos(heading) * 4.5
+    },
+    yaw: heading + Math.PI,
+    pitch: 0.34,
+    distance: 34
+  };
+}
+
+export interface FollowState {
+  manuallyExploring: boolean;
+  followTraveler: boolean;
+}
+
+export interface Vector3Like {
+  x: number;
+  y: number;
+  z: number;
+}
+
+export function shouldFollowTraveler(state: FollowState): boolean {
+  return state.followTraveler && !state.manuallyExploring;
+}
+
+export function updateFollowTarget(current: Vector3Like, traveler: Vector3Like, blend: number): Vector3Like {
+  return {
+    x: current.x + (traveler.x - current.x) * blend,
+    y: current.y + (traveler.y - current.y) * blend,
+    z: current.z + (traveler.z - current.z) * blend
+  };
+}
+
+export function panCameraTarget(
+  current: Vector3Like,
+  deltaX: number,
+  deltaY: number,
+  yaw: number,
+  distance: number
+): Vector3Like {
+  const scale = Math.max(0.08, distance / 500);
+  const rightX = Math.cos(yaw);
+  const rightZ = -Math.sin(yaw);
+  const forwardX = Math.sin(yaw);
+  const forwardZ = Math.cos(yaw);
+
+  return {
+    x: current.x - rightX * deltaX * scale + forwardX * deltaY * scale,
+    y: current.y,
+    z: current.z - rightZ * deltaX * scale + forwardZ * deltaY * scale
+  };
+}

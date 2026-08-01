@@ -1,0 +1,57 @@
+import {
+  clampCameraDistance,
+  clampCameraPitch,
+  getTravelerCameraRig,
+  getDefaultCameraRig,
+  panCameraTarget,
+  shouldFollowTraveler,
+  updateFollowTarget
+} from './cameraControls';
+
+describe('camera controls', () => {
+  it('allows a ground-level inspection zoom', () => {
+    expect(clampCameraDistance(8)).toBe(18);
+    expect(clampCameraDistance(30)).toBe(30);
+    expect(clampCameraDistance(1000)).toBe(900);
+  });
+
+  it('keeps pitch usable from low walking view to overhead view', () => {
+    expect(clampCameraPitch(0.12)).toBe(0.24);
+    expect(clampCameraPitch(1.4)).toBe(1.28);
+  });
+
+  it('defaults to the established overview camera', () => {
+    expect(getDefaultCameraRig()).toEqual({ yaw: -0.72, pitch: 0.82, distance: 760 });
+  });
+
+  it('places the camera behind the traveler for locate mode', () => {
+    expect(getTravelerCameraRig({ x: 194, y: 0.9, z: 164 }, 0)).toEqual({
+      target: { x: 194, y: 2.15, z: 168.5 },
+      yaw: Math.PI,
+      pitch: 0.34,
+      distance: 34
+    });
+  });
+
+  it('supports hybrid follow mode after manual camera movement', () => {
+    expect(shouldFollowTraveler({ manuallyExploring: false, followTraveler: true })).toBe(true);
+    expect(shouldFollowTraveler({ manuallyExploring: true, followTraveler: true })).toBe(false);
+    expect(shouldFollowTraveler({ manuallyExploring: false, followTraveler: false })).toBe(false);
+  });
+
+  it('smoothly blends target toward traveler while following', () => {
+    expect(updateFollowTarget({ x: 0, y: 0, z: 0 }, { x: 20, y: 1.2, z: -10 }, 0.25)).toEqual({
+      x: 5,
+      y: 0.3,
+      z: -2.5
+    });
+  });
+
+  it('pans the observation target relative to camera yaw', () => {
+    const panned = panCameraTarget({ x: 0, y: 0, z: 0 }, 20, -10, 0, 100);
+
+    expect(panned.x).toBeCloseTo(-4);
+    expect(panned.y).toBe(0);
+    expect(panned.z).toBeCloseTo(-2);
+  });
+});
