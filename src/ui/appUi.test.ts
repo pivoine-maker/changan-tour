@@ -1,4 +1,6 @@
 import { createAppUi, getTravelerRegionLabel } from './appUi';
+import { questChapters, questNpcs } from '../data/quests';
+import { createInitialQuestProgress } from '../quests/state';
 
 describe('traveler region label', () => {
   it('names the expanded corridor and Zhuque Avenue', () => {
@@ -39,5 +41,34 @@ describe('app UI controls', () => {
     expect(root.querySelector('#zoom-out')?.textContent).toBe('−');
     expect(onZoomIn).toHaveBeenCalledTimes(1);
     expect(onZoomOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders quest progress, clue bag, and NPC dialogue', () => {
+    const root = document.createElement('div');
+    const ui = createAppUi({
+      root,
+      onResetView: vi.fn(),
+      onLocateTraveler: vi.fn(),
+      onClearProgress: vi.fn(),
+      onZoomIn: vi.fn(),
+      onZoomOut: vi.fn()
+    });
+
+    ui.setQuestProgress({
+      progress: {
+        ...createInitialQuestProgress(),
+        treasureIds: ['passage-document'],
+        knowledgeIds: ['silk-road-trade']
+      },
+      currentChapter: questChapters[0],
+      currentObjective: questChapters[0].objectives[1]
+    });
+    ui.showNpcDialogue(questNpcs[0], true);
+
+    expect(root.querySelector('.quest-panel')?.textContent).toContain('入市寻牒');
+    expect(root.querySelector('.quest-panel')?.textContent).toContain('取得盖印通关牒');
+    expect(root.querySelector('.clue-bag')?.textContent).toContain('盖印通关牒');
+    expect(root.querySelector('.npc-dialogue')?.textContent).toContain('阿罗罕');
+    expect(root.querySelector('.knowledge-card')?.textContent).toContain('丝路商旅与西市');
   });
 });

@@ -1,5 +1,6 @@
 import { getWorldCenter, westMarketWorld } from '../data/world';
-import { createAvenueSurfaceSpecs, getWorldSurfaceLayout } from './WestMarketScene';
+import { questEntities } from '../data/quests';
+import { createAvenueSurfaceSpecs, createQuestMarkerSpecs, getWorldSurfaceLayout } from './WestMarketScene';
 
 describe('west market scene layout', () => {
   it('centers the board and walk plane on the asymmetric eastward expansion', () => {
@@ -35,5 +36,21 @@ describe('west market scene layout', () => {
     expect(imperialAxis?.drainageChannels).toHaveLength(2);
     expect(imperialAxis?.curbs).toHaveLength(2);
     expect(palaceAxis).toMatchObject({ id: 'palace-axis', x: 194, z: 224, depth: 136 });
+  });
+
+  it('creates distinct marker specs for quest NPCs and treasures', () => {
+    const markers = createQuestMarkerSpecs(questEntities);
+
+    expect(markers).toHaveLength(questEntities.length);
+    expect(markers.filter((marker) => marker.kind === 'npc')).toHaveLength(5);
+    expect(markers.filter((marker) => marker.kind === 'treasure')).toHaveLength(4);
+    expect(markers.find((marker) => marker.id === 'npc-sogdian-merchant')).toMatchObject({
+      label: '阿罗罕',
+      color: 0x6fb6a8
+    });
+    expect(markers.find((marker) => marker.id === 'treasure-passage-document')).toMatchObject({
+      label: '盖印通关牒',
+      color: 0xe3b45d
+    });
   });
 });

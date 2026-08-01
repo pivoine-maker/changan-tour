@@ -11,6 +11,7 @@ import {
 import { findTriggeredDiscovery } from '../discoveries/state';
 import { findNearestNode, findPath } from '../navigation/pathfinding';
 import type { DiscoveryId } from '../data/discoveries';
+import { questEntities, type QuestEntity, type QuestEntityId } from '../data/quests';
 import {
   clampCameraDistance,
   clampCameraPitch,
@@ -39,6 +40,7 @@ import {
 interface WestMarketSceneOptions {
   container: HTMLElement;
   onDiscovery: (id: DiscoveryId) => void;
+  onQuestInteraction?: (id: QuestEntityId) => void;
   onMove?: (position: Point2) => void;
 }
 
@@ -60,6 +62,14 @@ export interface AvenueSurfaceSpec extends SurfaceRect {
   centerStrip: SurfaceRect;
   drainageChannels: SurfaceRect[];
   curbs: SurfaceRect[];
+}
+
+export interface QuestMarkerSpec extends Point2 {
+  id: QuestEntityId;
+  kind: QuestEntity['kind'];
+  label: string;
+  color: number;
+  triggerRadius: number;
 }
 
 export function getWorldSurfaceLayout(bounds: WorldModel['bounds']): {
@@ -106,9 +116,22 @@ export function createAvenueSurfaceSpecs(avenues: Avenue[]): AvenueSurfaceSpec[]
   });
 }
 
+export function createQuestMarkerSpecs(entities: QuestEntity[]): QuestMarkerSpec[] {
+  return entities.map((entity) => ({
+    id: entity.id,
+    kind: entity.kind,
+    label: entity.name,
+    x: entity.x,
+    z: entity.z,
+    triggerRadius: entity.triggerRadius,
+    color: entity.kind === 'npc' ? 0x6fb6a8 : 0xe3b45d
+  }));
+}
+
 export class WestMarketScene {
   private readonly container: HTMLElement;
   private readonly onDiscovery: (id: DiscoveryId) => void;
+  private readonly onQuestInteraction?: (id: QuestEntityId) => void;
   private readonly onMove?: (position: Point2) => void;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(42, 1, 0.1, 1200);
@@ -118,6 +141,8 @@ export class WestMarketScene {
   private readonly worldRoot = new THREE.Group();
   private readonly materials = createHistoricalMaterialLibrary();
   private readonly markerMeshes = new Map<DiscoveryId, THREE.Mesh>();
+  private readonly questMarkers = createQuestMarkerSpecs(questEntities);
+  private readonly questMarkerGroups = new Map<QuestEntityId, THREE.Group>();
   private readonly traveler = new THREE.Group();
   private readonly keyboardMoveState = createKeyboardMoveState();
   private readonly walkPlane: THREE.Mesh;
@@ -137,11 +162,13 @@ export class WestMarketScene {
   private dragDistance = 0;
   private lastPointer = { x: 0, y: 0 };
   private currentNearbyDiscovery: DiscoveryId | null = null;
+  private currentNearbyQuestEntity: QuestEntityId | null = null;
   private animationFrame = 0;
 
   constructor(options: WestMarketSceneOptions) {
     this.container = options.container;
     this.onDiscovery = options.onDiscovery;
+    this.onQuestInteraction = options.onQuestInteraction;
     this.onMove = options.onMove;
     this.walkPlane = this.createWalkPlane();
 
@@ -205,6 +232,12 @@ export class WestMarketScene {
     }
   }
 
+  setActiveQuestEntity(id: QuestEntityId | null): void {
+    for (const [markerId, marker] of this.questMarkerGroups) {
+      marker.visible = markerId === id;
+    }
+  }
+
   dispose(): void {
     cancelAnimationFrame(this.animationFrame);
     window.removeEventListener('resize', this.resize);
@@ -233,6 +266,7 @@ export class WestMarketScene {
     this.addImperialPrecincts();
     this.addMarketDetails();
     this.addLandmarks();
+    this.addQuestMarkers();
     this.addTraveler();
   }
 
@@ -455,6 +489,53 @@ export class WestMarketScene {
     return marker;
   }
 
+  private addQuestMarkers(): void {
+    const group = new THREE.Group();
+    group.name = 'quest-interaction-markers';
+    for (const marker of this.questMarkers) {
+      const markerGroup = this.createQuestMarker(marker);
+      markerGroup.visible = false;
+      this.questMarkerGroups.set(marker.id, markerGroup);
+      group.add(markerGroup);
+    }
+    this.worldRoot.add(group);
+  }
+
+  private createQuestMarker(spec: QuestMarkerSpec): THREE.Group {
+    const marker = new THREE.Group();
+    marker.name = `quest-marker-${spec.id}`;
+    marker.position.set(spec.x, 0, spec.z);
+
+    if (spec.kind === 'npc') {
+      const body = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.72, 1.55, 3, 8),
+        new THREE.MeshStandardMaterial({ color: spec.color, roughness: 0.62, emissive: 0x102826 })
+      );
+      body.position.y = 1.35;
+      body.castShadow = true;
+      const halo = new THREE.Mesh(
+        new THREE.TorusGeometry(1.15, 0.05, 6, 28),
+        new THREE.MeshStandardMaterial({ color: 0xcff1de, roughness: 0.5, emissive: 0x1c6b57 })
+      );
+      halo.rotation.x = -Math.PI / 2;
+      halo.position.y = 0.12;
+      marker.add(body, halo);
+      return marker;
+    }
+
+    const clue = new THREE.Mesh(
+      new THREE.OctahedronGeometry(1.15, 0),
+      new THREE.MeshStandardMaterial({ color: spec.color, roughness: 0.36, emissive: 0x6f4310 })
+    );
+    clue.position.y = 1.65;
+    clue.castShadow = true;
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.32, 1.9), this.materials.stone);
+    plinth.position.y = 0.26;
+    plinth.receiveShadow = true;
+    marker.add(clue, plinth);
+    return marker;
+  }
+
   private addTraveler(): void {
     const body = new THREE.Mesh(
       new THREE.CapsuleGeometry(0.82, 1.8, 4, 8),
@@ -614,6 +695,7 @@ export class WestMarketScene {
     this.routeIndex = path.length > 1 ? 1 : 0;
     this.advanceRouteTarget();
     this.checkDiscovery();
+    this.checkQuestInteraction();
   };
 
   private updateCamera(): void {
@@ -664,6 +746,7 @@ export class WestMarketScene {
       this.traveler.position.addScaledVector(direction, step);
       this.traveler.rotation.y = Math.atan2(direction.x, direction.z);
       this.checkDiscovery();
+      this.checkQuestInteraction();
       this.onMove?.({ x: this.traveler.position.x, z: this.traveler.position.z });
       return;
     }
@@ -710,6 +793,7 @@ export class WestMarketScene {
     this.traveler.rotation.y = nextPose.heading;
     this.targetPosition = new THREE.Vector3(nextPose.x, 0.9, nextPose.z);
     this.checkDiscovery();
+    this.checkQuestInteraction();
     this.onMove?.({ x: nextPose.x, z: nextPose.z });
     return true;
   }
@@ -737,6 +821,22 @@ export class WestMarketScene {
 
     this.currentNearbyDiscovery = landmark.discoveryId;
     this.onDiscovery(landmark.discoveryId);
+  }
+
+  private checkQuestInteraction(): void {
+    const x = this.traveler.position.x;
+    const z = this.traveler.position.z;
+    const nearby = this.questMarkers.find((marker) => (x - marker.x) ** 2 + (z - marker.z) ** 2 <= marker.triggerRadius ** 2);
+    if (!nearby) {
+      this.currentNearbyQuestEntity = null;
+      return;
+    }
+    if (this.currentNearbyQuestEntity === nearby.id) {
+      return;
+    }
+
+    this.currentNearbyQuestEntity = nearby.id;
+    this.onQuestInteraction?.(nearby.id);
   }
 }
 

@@ -1,5 +1,14 @@
 import { discoveries, discoveryById, type DiscoveryCard, type DiscoveryId } from '../data/discoveries';
+import {
+  knowledgeById,
+  questNpcs,
+  treasureById,
+  type QuestChapter,
+  type QuestNpc,
+  type QuestObjective
+} from '../data/quests';
 import type { Point2 } from '../data/world';
+import type { QuestProgress } from '../quests/state';
 
 interface AppUiOptions {
   root: HTMLElement;
@@ -15,6 +24,15 @@ export interface AppUi {
   openDiscovery: (id: DiscoveryId) => void;
   showDiscoveryToast: (card: DiscoveryCard, isNew: boolean) => void;
   setTravelerPosition: (position: Point2) => void;
+  setQuestProgress: (view: QuestProgressView) => void;
+  showNpcDialogue: (npc: QuestNpc, isNewKnowledge: boolean) => void;
+  showQuestToast: (title: string, subtitle: string) => void;
+}
+
+export interface QuestProgressView {
+  progress: QuestProgress;
+  currentChapter: QuestChapter | null;
+  currentObjective: QuestObjective | null;
 }
 
 export function createAppUi(options: AppUiOptions): AppUi {
@@ -43,6 +61,14 @@ export function createAppUi(options: AppUiOptions): AppUi {
             <span class="location-pin">◆</span>
             <div><small>当前区域</small><strong>长安全城</strong></div>
           </div>
+          <aside class="quest-panel" aria-label="当前寻宝任务">
+            <p class="overline">QUEST · 长安寻宝</p>
+            <h2 id="quest-title">等待任务</h2>
+            <p id="quest-subtitle">靠近 NPC 或发光线索推进章节。</p>
+            <div class="quest-objective"><span>当前目标</span><strong id="quest-objective">从西门进入长安</strong><small id="quest-instruction">沿街探索，寻找第一位引路人。</small></div>
+            <div class="quest-meter"><span id="quest-meter-bar"></span></div>
+            <section class="clue-bag" aria-label="线索背包"><h3>线索背包</h3><div id="clue-list"></div></section>
+          </aside>
           <div class="position-readout" aria-live="polite">
             <span>旅人方位</span><strong id="position-text">西门 · 起点</strong>
           </div>
@@ -58,6 +84,7 @@ export function createAppUi(options: AppUiOptions): AppUi {
             <span><i>点</i> 沿街行走</span>
           </div>
           <div class="discovery-toast" id="discovery-toast" role="status" aria-live="polite"></div>
+          <article class="npc-dialogue" id="npc-dialogue" aria-live="polite"></article>
         </section>
 
         <aside class="archive-panel">
@@ -91,9 +118,18 @@ export function createAppUi(options: AppUiOptions): AppUi {
   const progressBar = requireElement<HTMLElement>(options.root, '#progress-bar');
   const toast = requireElement<HTMLElement>(options.root, '#discovery-toast');
   const positionText = requireElement<HTMLElement>(options.root, '#position-text');
+  const questTitle = requireElement<HTMLElement>(options.root, '#quest-title');
+  const questSubtitle = requireElement<HTMLElement>(options.root, '#quest-subtitle');
+  const questObjective = requireElement<HTMLElement>(options.root, '#quest-objective');
+  const questInstruction = requireElement<HTMLElement>(options.root, '#quest-instruction');
+  const questMeterBar = requireElement<HTMLElement>(options.root, '#quest-meter-bar');
+  const clueList = requireElement<HTMLElement>(options.root, '#clue-list');
+  const npcDialogue = requireElement<HTMLElement>(options.root, '#npc-dialogue');
   let discoveredIds: DiscoveryId[] = [];
   let selectedId: DiscoveryId | null = null;
   let toastTimer = 0;
+  let dialogueTimer = 0;
+  let questHasProgress = false;
 
   resetViewButton.addEventListener('click', options.onResetView);
   locateTravelerButton.addEventListener('click', options.onLocateTraveler);
@@ -109,7 +145,7 @@ export function createAppUi(options: AppUiOptions): AppUi {
   function render(): void {
     progressCount.textContent = `${discoveredIds.length} / ${discoveries.length}`;
     progressBar.style.width = `${(discoveredIds.length / discoveries.length) * 100}%`;
-    clearProgressButton.disabled = discoveredIds.length === 0;
+    clearProgressButton.disabled = discoveredIds.length === 0 && !questHasProgress;
     list.innerHTML = discoveries
       .map((discovery) => {
         const isFound = discoveredIds.includes(discovery.id);
@@ -167,9 +203,96 @@ export function createAppUi(options: AppUiOptions): AppUi {
     positionText.textContent = getTravelerRegionLabel(position);
   }
 
+  function setQuestProgress(view: QuestProgressView): void {
+    questHasProgress = view.progress.completedChapterIds.length > 0
+      || view.progress.activeObjectiveIndex > 0
+      || view.progress.treasureIds.length > 0
+      || view.progress.knowledgeIds.length > 0;
+    questTitle.textContent = view.currentChapter
+      ? `${view.currentChapter.numberLabel} · ${view.currentChapter.title}`
+      : '长安寻宝完成';
+    questSubtitle.textContent = view.currentChapter?.subtitle ?? '四件历史线索已经集齐。';
+    questObjective.textContent = view.currentObjective?.title ?? '长安寻宝完成';
+    questInstruction.textContent = view.currentObjective?.instruction ?? '继续自由漫游，重读档案与知识卡。';
+    questMeterBar.style.width = `${getQuestCompletionPercent(view)}%`;
+    clueList.innerHTML = renderClueBag(view.progress);
+    for (const button of clueList.querySelectorAll<HTMLButtonElement>('[data-knowledge-id]')) {
+      button.addEventListener('click', () => {
+        const npc = questNpcs.find((item) => item.knowledge.id === button.dataset.knowledgeId);
+        if (npc) {
+          showNpcDialogue(npc, false);
+        }
+      });
+    }
+    clearProgressButton.disabled = discoveredIds.length === 0 && !questHasProgress;
+  }
+
+  function showNpcDialogue(npc: QuestNpc, isNewKnowledge: boolean): void {
+    window.clearTimeout(dialogueTimer);
+    npcDialogue.innerHTML = `
+      <button class="npc-dialogue-close" type="button" aria-label="关闭对话">×</button>
+      <div class="npc-dialogue-heading"><span>${npc.role}</span><strong>${npc.name}</strong><small>${isNewKnowledge ? '新知识卡已解锁' : '再次交谈'}</small></div>
+      <p>${npc.dialogue.join('</p><p>')}</p>
+      <section class="knowledge-card">
+        <p class="overline">HISTORY CARD · 历史知识</p>
+        <h3>${npc.knowledge.title}</h3>
+        <p>${npc.knowledge.summary}</p>
+        <dl>
+          <div><dt>史料确认</dt><dd>${npc.knowledge.confirmed}</dd></div>
+          <div><dt>复原推测</dt><dd>${npc.knowledge.interpretation}</dd></div>
+          <div><dt>尚不确定</dt><dd>${npc.knowledge.uncertain}</dd></div>
+        </dl>
+      </section>
+    `;
+    npcDialogue.classList.add('is-visible');
+    npcDialogue.querySelector<HTMLButtonElement>('.npc-dialogue-close')?.addEventListener('click', () => {
+      window.clearTimeout(dialogueTimer);
+      npcDialogue.classList.remove('is-visible');
+    });
+    dialogueTimer = window.setTimeout(() => npcDialogue.classList.remove('is-visible'), 15000);
+  }
+
+  function showQuestToast(title: string, subtitle: string): void {
+    window.clearTimeout(toastTimer);
+    toast.innerHTML = `
+      <span class="toast-icon">✦</span>
+      <span><small>${subtitle}</small><strong>${title}</strong></span>
+    `;
+    toast.classList.add('is-visible');
+    toastTimer = window.setTimeout(() => toast.classList.remove('is-visible'), 3600);
+  }
+
   render();
 
-  return { setDiscovered, openDiscovery, showDiscoveryToast, setTravelerPosition };
+  return {
+    setDiscovered,
+    openDiscovery,
+    showDiscoveryToast,
+    setTravelerPosition,
+    setQuestProgress,
+    showNpcDialogue,
+    showQuestToast
+  };
+}
+
+function getQuestCompletionPercent(view: QuestProgressView): number {
+  const completedChapters = view.progress.completedChapterIds.length;
+  const chapterFraction = view.currentChapter
+    ? view.progress.activeObjectiveIndex / Math.max(1, view.currentChapter.objectives.length)
+    : 0;
+  return view.currentChapter ? ((completedChapters + chapterFraction) / 4) * 100 : 100;
+}
+
+function renderClueBag(progress: QuestProgress): string {
+  const clues = progress.treasureIds.map((id) => treasureById.get(id)?.name ?? id);
+  const knowledgeCards = progress.knowledgeIds.map((id) => knowledgeById.get(id)?.title ?? id);
+  if (clues.length === 0 && knowledgeCards.length === 0) {
+    return '<p class="empty-clue">尚未获得线索。靠近 NPC 与发光线索开始寻宝。</p>';
+  }
+  return `
+    <div class="clue-row"><span>宝物</span>${clues.map((name) => `<strong>${name}</strong>`).join('') || '<em>未收集</em>'}</div>
+    <div class="clue-row"><span>知识卡</span>${progress.knowledgeIds.map((id, index) => `<button type="button" data-knowledge-id="${id}">${knowledgeCards[index]}</button>`).join('') || '<em>未解锁</em>'}</div>
+  `;
 }
 
 function bindRepeatButton(button: HTMLButtonElement, action: () => void): void {
