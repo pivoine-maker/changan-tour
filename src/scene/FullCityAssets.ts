@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { BuildingBlock, WallSegment } from '../data/world';
 import type { ChanganCityModel } from '../data/changanCity';
 import type { HistoricalMaterialLibrary } from './HistoricalAssets';
+import { createOrdinaryWardDetails } from './OrdinaryWardAssets';
 
 export function createFullCitySet(
   materials: HistoricalMaterialLibrary,
@@ -16,6 +17,7 @@ export function createFullCitySet(
   root.add(createWardWalls(city, materials));
   root.add(createBuildings(city, materials));
   root.add(createTrees(city, materials));
+  root.add(createOrdinaryWardDetails(materials, city));
 
   return root;
 }
