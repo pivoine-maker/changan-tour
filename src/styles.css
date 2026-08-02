@@ -185,6 +185,13 @@ button {
   line-height: 1;
 }
 
+.place-label-toggle[aria-pressed="true"] {
+  border-color: rgba(224, 182, 111, 0.62);
+  color: #fff0cc;
+  background: rgba(218, 169, 88, 0.14);
+  box-shadow: 0 0 18px rgba(208, 162, 86, 0.12);
+}
+
 .icon-button:hover,
 .find-traveler-button:hover,
 .text-button:hover:not(:disabled) {
@@ -221,6 +228,89 @@ button {
 
 .scene-container canvas:active {
   cursor: grabbing;
+}
+
+.place-label-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+.place-label-layer.is-visible {
+  opacity: 1;
+}
+
+.place-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border: 1px solid rgba(232, 198, 144, 0.24);
+  border-radius: 999px;
+  color: #efd2a0;
+  background: rgba(24, 17, 14, 0.62);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(8px);
+  font-family: "Noto Serif SC", serif;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  opacity: 0;
+  will-change: transform;
+  transition: opacity 120ms ease;
+}
+
+.place-label.is-visible {
+  opacity: 1;
+}
+
+.place-label i {
+  display: grid;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  place-content: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  font-style: normal;
+  font-size: 9px;
+}
+
+.place-label--palace,
+.place-label--gate {
+  border-color: rgba(226, 181, 91, 0.42);
+  color: #f5d58f;
+  background: rgba(64, 42, 18, 0.66);
+}
+
+.place-label--avenue {
+  color: #ead9bf;
+  background: rgba(64, 54, 42, 0.56);
+}
+
+.place-label--npc {
+  border-color: rgba(124, 219, 207, 0.48);
+  color: #b9f3ea;
+  background: rgba(12, 62, 58, 0.62);
+}
+
+.place-label--treasure {
+  border-color: rgba(239, 177, 75, 0.48);
+  color: #ffd58d;
+  background: rgba(83, 48, 9, 0.66);
+}
+
+.place-label--discovery {
+  border-color: rgba(217, 99, 75, 0.46);
+  color: #ffb6a5;
+  background: rgba(78, 29, 22, 0.62);
 }
 
 .scene-vignette {

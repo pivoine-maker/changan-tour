@@ -11,6 +11,7 @@ import {
 import { findTriggeredDiscovery } from '../discoveries/state';
 import { findNearestNode, findPath } from '../navigation/pathfinding';
 import type { DiscoveryId } from '../data/discoveries';
+import { createMapLabelSpecs, type MapLabelKind } from '../data/mapLabels';
 import { questEntities, questNpcs, type QuestEntity, type QuestEntityId, type QuestNpc } from '../data/quests';
 import {
   clampCameraDistance,
@@ -38,6 +39,7 @@ import {
   moveWithRoadSnap,
   zoomCameraDistance
 } from './inputControls';
+import { getLabelVisibility, rectanglesOverlap, type LabelRect } from './labelProjection';
 
 interface WestMarketSceneOptions {
   container: HTMLElement;
@@ -145,6 +147,11 @@ export class WestMarketScene {
   private readonly markerMeshes = new Map<DiscoveryId, THREE.Mesh>();
   private readonly questMarkers = createQuestMarkerSpecs(questEntities);
   private readonly questMarkerGroups = new Map<QuestEntityId, THREE.Group>();
+  private readonly placeLabels = createMapLabelSpecs(westMarketWorld);
+  private readonly placeLabelLayer = document.createElement('div');
+  private readonly placeLabelElements = new Map<string, HTMLElement>();
+  private readonly labelWorldPosition = new THREE.Vector3();
+  private readonly labelProjectedPosition = new THREE.Vector3();
   private readonly traveler = new THREE.Group();
   private readonly keyboardMoveState = createKeyboardMoveState();
   private readonly walkPlane: THREE.Mesh;
@@ -168,6 +175,7 @@ export class WestMarketScene {
   private activeQuestEntityId: QuestEntityId | null = null;
   private locatedNpcId: QuestEntityId | null = null;
   private locatedNpcIndex = -1;
+  private placeLabelsVisible = false;
   private animationFrame = 0;
 
   constructor(options: WestMarketSceneOptions) {
@@ -186,6 +194,7 @@ export class WestMarketScene {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.15;
     this.container.append(this.renderer.domElement);
+    this.addPlaceLabelLayer();
 
     this.scene.add(this.worldRoot);
     this.buildScene();
@@ -248,6 +257,18 @@ export class WestMarketScene {
     this.updateCamera();
   }
 
+  setPlaceLabelsVisible(visible: boolean): void {
+    this.placeLabelsVisible = visible;
+    this.placeLabelLayer.classList.toggle('is-visible', visible);
+    if (!visible) {
+      for (const element of this.placeLabelElements.values()) {
+        element.classList.remove('is-visible');
+      }
+      return;
+    }
+    this.updatePlaceLabels();
+  }
+
   setDiscovered(ids: DiscoveryId[]): void {
     for (const [id, marker] of this.markerMeshes) {
       const material = marker.material as THREE.MeshStandardMaterial;
@@ -283,6 +304,35 @@ export class WestMarketScene {
     window.removeEventListener('blur', this.handleWindowBlur);
     this.renderer.dispose();
     this.renderer.domElement.remove();
+    this.placeLabelLayer.remove();
+  }
+
+  private addPlaceLabelLayer(): void {
+    this.placeLabelLayer.className = 'place-label-layer';
+    this.placeLabelLayer.setAttribute('aria-hidden', 'true');
+    for (const label of this.placeLabels) {
+      const element = document.createElement('span');
+      element.className = `place-label place-label--${label.kind}`;
+      element.dataset.labelId = label.id;
+      element.dataset.kind = label.kind;
+      element.innerHTML = `<i>${this.getPlaceLabelIcon(label.kind)}</i><span>${label.label}</span>`;
+      this.placeLabelLayer.append(element);
+      this.placeLabelElements.set(label.id, element);
+    }
+    this.container.append(this.placeLabelLayer);
+  }
+
+  private getPlaceLabelIcon(kind: MapLabelKind): string {
+    const icons: Record<MapLabelKind, string> = {
+      district: '坊',
+      avenue: '道',
+      palace: '宫',
+      gate: '门',
+      npc: '人',
+      treasure: '宝',
+      discovery: '考'
+    };
+    return icons[kind];
   }
 
   private buildScene(): void {
@@ -737,10 +787,58 @@ export class WestMarketScene {
     this.camera.lookAt(this.cameraTarget);
   }
 
+  private updatePlaceLabels(): void {
+    if (!this.placeLabelsVisible) {
+      return;
+    }
+
+    const width = this.container.clientWidth;
+    const height = this.container.clientHeight;
+    if (width <= 0 || height <= 0) {
+      return;
+    }
+
+    const occupied: LabelRect[] = [];
+    const sortedLabels = [...this.placeLabels].sort((a, b) => b.priority - a.priority);
+    for (const label of sortedLabels) {
+      const element = this.placeLabelElements.get(label.id);
+      if (!element) {
+        continue;
+      }
+
+      this.labelWorldPosition.set(label.x, label.y, label.z);
+      const distance = this.camera.position.distanceTo(this.labelWorldPosition);
+      this.labelProjectedPosition.copy(this.labelWorldPosition).project(this.camera);
+      const isInFront = this.labelProjectedPosition.z >= -1 && this.labelProjectedPosition.z <= 1;
+      const visible = getLabelVisibility({
+        distance,
+        minDistance: label.minDistance,
+        maxDistance: label.maxDistance,
+        isInFront
+      }) === 'visible';
+      const screenX = (this.labelProjectedPosition.x * 0.5 + 0.5) * width;
+      const screenY = (-this.labelProjectedPosition.y * 0.5 + 0.5) * height;
+      const estimatedWidth = Math.max(72, label.label.length * 15 + 36);
+      const rect = { x: screenX - estimatedWidth / 2, y: screenY - 15, width: estimatedWidth, height: 30 };
+      const overlaps = occupied.some((item) => rectanglesOverlap(rect, item));
+
+      if (!visible || screenX < -80 || screenX > width + 80 || screenY < -50 || screenY > height + 50 || overlaps) {
+        element.classList.remove('is-visible');
+        continue;
+      }
+
+      occupied.push(rect);
+      const scale = Math.max(0.78, Math.min(1.08, 1.18 - distance / 820));
+      element.style.transform = `translate3d(${screenX}px, ${screenY}px, 0) translate(-50%, -50%) scale(${scale})`;
+      element.classList.add('is-visible');
+    }
+  }
+
   private animate = (): void => {
     const delta = this.clock.getDelta();
     this.updateTraveler(delta);
     this.updateCameraFollow(delta);
+    this.updatePlaceLabels();
     this.renderer.render(this.scene, this.camera);
     this.animationFrame = requestAnimationFrame(this.animate);
   };

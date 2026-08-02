@@ -15,6 +15,7 @@ interface AppUiOptions {
   onResetView: () => void;
   onLocateTraveler: () => void;
   onLocateNpc: () => void;
+  onTogglePlaceLabels: (visible: boolean) => void;
   onClearProgress: () => void;
   onZoomIn: () => void;
   onZoomOut: () => void;
@@ -51,6 +52,7 @@ export function createAppUi(options: AppUiOptions): AppUi {
           <div class="progress-copy"><strong id="progress-count">0 / ${discoveries.length}</strong><span>考古发现</span></div>
           <button class="find-traveler-button" id="locate-traveler" type="button" aria-label="一键找到旅人"><span>◎</span>找到旅人</button>
           <button class="find-traveler-button" id="locate-npc" type="button" aria-label="循环找到 NPC"><span>◇</span>找到 NPC</button>
+          <button class="find-traveler-button place-label-toggle" id="toggle-place-labels" type="button" aria-label="显示或隐藏地名" aria-pressed="false"><span>名</span>显示地名</button>
           <button class="icon-button" id="reset-view" type="button" aria-label="重置视角">↺</button>
         </div>
       </header>
@@ -120,6 +122,7 @@ export function createAppUi(options: AppUiOptions): AppUi {
   const resetViewButton = requireElement<HTMLButtonElement>(options.root, '#reset-view');
   const locateTravelerButton = requireElement<HTMLButtonElement>(options.root, '#locate-traveler');
   const locateNpcButton = requireElement<HTMLButtonElement>(options.root, '#locate-npc');
+  const placeLabelsButton = requireElement<HTMLButtonElement>(options.root, '#toggle-place-labels');
   const zoomInButton = requireElement<HTMLButtonElement>(options.root, '#zoom-in');
   const zoomOutButton = requireElement<HTMLButtonElement>(options.root, '#zoom-out');
   const clearProgressButton = requireElement<HTMLButtonElement>(options.root, '#clear-progress');
@@ -145,10 +148,15 @@ export function createAppUi(options: AppUiOptions): AppUi {
   let toastTimer = 0;
   let dialogueTimer = 0;
   let questHasProgress = false;
+  let placeLabelsVisible = false;
 
   resetViewButton.addEventListener('click', options.onResetView);
   locateTravelerButton.addEventListener('click', options.onLocateTraveler);
   locateNpcButton.addEventListener('click', options.onLocateNpc);
+  placeLabelsButton.addEventListener('click', () => {
+    setPlaceLabelsButtonState(!placeLabelsVisible);
+    options.onTogglePlaceLabels(placeLabelsVisible);
+  });
   tabQuest.addEventListener('click', () => setSidebarTab('quest'));
   tabArchive.addEventListener('click', () => setSidebarTab('archive'));
   bindRepeatButton(zoomInButton, options.onZoomIn);
@@ -159,6 +167,12 @@ export function createAppUi(options: AppUiOptions): AppUi {
     selectedId = null;
     render();
   });
+
+  function setPlaceLabelsButtonState(visible: boolean): void {
+    placeLabelsVisible = visible;
+    placeLabelsButton.setAttribute('aria-pressed', String(visible));
+    placeLabelsButton.innerHTML = `<span>名</span>${visible ? '隐藏地名' : '显示地名'}`;
+  }
 
   function render(): void {
     progressCount.textContent = `${discoveredIds.length} / ${discoveries.length}`;

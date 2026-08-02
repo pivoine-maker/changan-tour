@@ -1,5 +1,6 @@
 import { getWorldCenter, westMarketWorld } from '../data/world';
 import { questEntities } from '../data/quests';
+import { createMapLabelSpecs } from '../data/mapLabels';
 import { createAvenueSurfaceSpecs, createQuestMarkerSpecs, getWorldSurfaceLayout } from './WestMarketScene';
 
 describe('west market scene layout', () => {
@@ -52,5 +53,14 @@ describe('west market scene layout', () => {
       label: '盖印通关牒',
       color: 0xe3b45d
     });
+  });
+
+  it('builds enough place labels for the full overlay', () => {
+    const labels = createMapLabelSpecs(westMarketWorld);
+
+    expect(labels.length).toBeGreaterThan(30);
+    expect(labels.map((label) => label.kind)).toContain('npc');
+    expect(labels.map((label) => label.kind)).toContain('treasure');
+    expect(labels.map((label) => label.kind)).toContain('discovery');
   });
 });
