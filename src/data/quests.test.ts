@@ -32,6 +32,14 @@ describe('quest content', () => {
     }
   });
 
+  it('places the first NPC in the open west gate approach', () => {
+    expect(questNpcs[0]).toMatchObject({
+      id: 'npc-sogdian-merchant',
+      x: -46,
+      z: 0
+    });
+  });
+
   it('keeps every quest entity within interaction range of the road graph', () => {
     for (const entity of questEntityById.values()) {
       const nearest = findNearestNode(entity, westMarketWorld.roadNodes);

@@ -78,8 +78,8 @@ export const questNpcs: QuestNpc[] = [
     kind: 'npc',
     name: '阿罗罕',
     role: '西市胡商',
-    x: -25,
-    z: 8,
+    x: -46,
+    z: 0,
     triggerRadius: 6.5,
     dialogue: [
       '旅人，你若要在长安通行，光有货物可不够，还得证明自己从何处来、要往何处去。',
@@ -90,7 +90,7 @@ export const questNpcs: QuestNpc[] = [
       title: '丝路商旅与西市',
       summary: '外来商旅、物产与制度共同塑造了西市的跨地域气质。',
       confirmed: '墓志、文献与出土器物表明唐代长安聚居着来自中亚等地的人群，跨地域商品与文化在都城持续流动。',
-      interpretation: '游戏把胡商设置在旅舍与货栈附近，用一个合成角色串联身份、货物和市场管理，不指代真实历史人物。',
+      interpretation: '游戏把胡商设置在西市西门外侧与货栈入口附近，用一个合成角色串联身份、货物和市场管理，不指代真实历史人物。',
       uncertain: '某位胡商在公元 750 年具体售卖什么、住在哪座院落，目前不能由现有材料精确还原。',
       sources: ['荣新江《中古中国与外来文明》', 'Valerie Hansen, The Silk Road: A New History']
     }
@@ -213,7 +213,7 @@ export const questChapters: QuestChapter[] = [
     id: 'market-passage', numberLabel: '第一章', title: '入市寻牒', subtitle: '在西市取得通行凭证',
     introduction: '从胡商与市署书吏处了解交易制度，找到盖印通关牒。', completionText: '通关牒已经收好，坊门之外还有更大的长安。',
     objectives: [
-      { id: 'meet-merchant', entityId: 'npc-sogdian-merchant', title: '拜访西市胡商', instruction: '前往西市旅舍，与胡商阿罗罕交谈。' },
+      { id: 'meet-merchant', entityId: 'npc-sogdian-merchant', title: '拜访西市胡商', instruction: '前往西市西门外侧开阔路面，与胡商阿罗罕交谈。' },
       { id: 'collect-document', entityId: 'treasure-passage-document', title: '取得盖印通关牒', instruction: '在市署附近找到发光的通关牒。' }
     ]
   },

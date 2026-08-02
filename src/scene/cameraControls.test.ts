@@ -44,6 +44,15 @@ describe('camera controls', () => {
     });
   });
 
+  it('frames a west-gate NPC through the open gate approach', () => {
+    expect(getNpcCameraRig({ x: -34, y: 1.35, z: 0 })).toEqual({
+      target: { x: -34, y: 2.05, z: 0 },
+      yaw: -Math.PI / 2,
+      pitch: 0.3,
+      distance: 30
+    });
+  });
+
   it('supports hybrid follow mode after manual camera movement', () => {
     expect(shouldFollowTraveler({ manuallyExploring: false, followTraveler: true })).toBe(true);
     expect(shouldFollowTraveler({ manuallyExploring: true, followTraveler: true })).toBe(false);

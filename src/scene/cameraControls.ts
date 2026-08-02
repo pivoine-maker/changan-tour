@@ -40,15 +40,16 @@ export function getTravelerCameraRig(traveler: Vector3Like, heading: number): Tr
 }
 
 export function getNpcCameraRig(npc: Vector3Like): TravelerCameraRig {
+  const isWestGateApproach = npc.x <= -32 && Math.abs(npc.z) <= 4;
   return {
     target: {
       x: npc.x,
       y: npc.y + 0.7,
       z: npc.z
     },
-    yaw: Math.PI * 0.72,
-    pitch: 0.38,
-    distance: 42
+    yaw: isWestGateApproach ? -Math.PI / 2 : Math.PI * 0.72,
+    pitch: isWestGateApproach ? 0.3 : 0.38,
+    distance: isWestGateApproach ? 30 : 42
   };
 }
 
