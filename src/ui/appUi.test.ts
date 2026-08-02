@@ -86,6 +86,34 @@ describe('app UI controls', () => {
     expect(root.querySelector('.knowledge-card')?.textContent).toContain('丝路商旅与西市');
   });
 
+  it('calculates quest progress across all eight chapters', () => {
+    const root = document.createElement('div');
+    const ui = createAppUi({
+      root,
+      onResetView: vi.fn(),
+      onLocateTraveler: vi.fn(),
+      onLocateNpc: vi.fn(),
+      onTogglePlaceLabels: vi.fn(),
+      onClearProgress: vi.fn(),
+      onZoomIn: vi.fn(),
+      onZoomOut: vi.fn()
+    });
+
+    ui.setQuestProgress({
+      progress: {
+        activeChapterId: questChapters[4].id,
+        activeObjectiveIndex: 0,
+        completedChapterIds: questChapters.slice(0, 4).map((chapter) => chapter.id),
+        treasureIds: [],
+        knowledgeIds: []
+      },
+      currentChapter: questChapters[4],
+      currentObjective: questChapters[4].objectives[0]
+    });
+
+    expect(root.querySelector<HTMLElement>('#quest-meter-bar')?.style.width).toBe('50%');
+  });
+
   it('toggles the place-name button label and pressed state', () => {
     const onTogglePlaceLabels = vi.fn();
     const root = document.createElement('div');

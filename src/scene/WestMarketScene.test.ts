@@ -43,8 +43,8 @@ describe('west market scene layout', () => {
     const markers = createQuestMarkerSpecs(questEntities);
 
     expect(markers).toHaveLength(questEntities.length);
-    expect(markers.filter((marker) => marker.kind === 'npc')).toHaveLength(5);
-    expect(markers.filter((marker) => marker.kind === 'treasure')).toHaveLength(4);
+    expect(markers.filter((marker) => marker.kind === 'npc')).toHaveLength(9);
+    expect(markers.filter((marker) => marker.kind === 'treasure')).toHaveLength(8);
     expect(markers.find((marker) => marker.id === 'npc-sogdian-merchant')).toMatchObject({
       label: '阿罗罕',
       color: 0x6fb6a8

@@ -8,7 +8,15 @@ export type DiscoveryId =
   | 'imperial-offices'
   | 'chengtian-gate'
   | 'taiji-hall'
-  | 'inner-palace-garden';
+  | 'inner-palace-garden'
+  | 'mingde-gate-axis'
+  | 'city-wall-rampart'
+  | 'canal-culvert'
+  | 'well-yard'
+  | 'east-ward-residence'
+  | 'roof-tile-kiln-trace'
+  | 'palace-archive-court'
+  | 'imperial-service-lane';
 
 export interface DiscoveryCard {
   id: DiscoveryId;
@@ -206,6 +214,110 @@ export const discoveries: DiscoveryCard[] = [
         '水池与亭阁的位置、植物种类、院落边界及天宝时期具体生活场景均为体验导向的复原，不代表精确遗址平面。'
     },
     sources: ['徐松《唐两京城坊考》', '宿白《隋唐长安城和洛阳城》']
+  },
+  {
+    id: 'mingde-gate-axis',
+    indexLabel: '拾壹',
+    title: '南城正门轴线',
+    subtitle: '外郭城门与朱雀大街的起点',
+    guide: '站在长安南端向北望，城门、朱雀大街和皇城正门构成连续轴线，展示都城规划如何把交通与礼制组织在一起。',
+    evidence: {
+      confirmed: '考古与都城研究确认唐长安南面正门明德门位于朱雀大街南端，是外郭城规模宏大的重要门址。',
+      interpretation: '当前沙盘以简化南门楼和开阔轴线表达入城尺度，重点呈现道路方向与城门位置关系。',
+      uncertain: '门楼上部木构、彩画、门扇细节和天宝时期门前设施不能由现有模型精确还原。'
+    },
+    sources: ['中国社会科学院考古研究所《唐长安城明德门遗址发掘简报》', '杨宽《中国古代都城制度史研究》']
+  },
+  {
+    id: 'city-wall-rampart',
+    indexLabel: '拾贰',
+    title: '外郭城垣',
+    subtitle: '夯土边界与城市防御',
+    guide: '长安城垣既划定城市范围，也与城门、巡防和交通管理共同作用。墙体的连续性让都城成为清晰可辨的政治空间。',
+    evidence: {
+      confirmed: '唐长安外郭城以夯土城垣围合，考古工作确认了多段墙基、城门与相关道路遗迹。',
+      interpretation: '沙盘用连续厚墙和墙顶构件强化城市边界，但高度和细部经过微缩模型化处理。',
+      uncertain: '天宝年间不同地段的残损、修补、附属木构和巡防设施尚难逐段恢复。'
+    },
+    sources: ['中国社会科学院考古研究所唐长安城考古资料', '宿白《隋唐长安城和洛阳城》']
+  },
+  {
+    id: 'canal-culvert',
+    indexLabel: '拾叁',
+    title: '坊间渠沟与涵洞',
+    subtitle: '藏在街道下的城市水脉',
+    guide: '道路不仅承载车马，也需要跨越或容纳水渠。沟渠、涵洞与排水设施让庞大城市能够应对供水和降雨。',
+    evidence: {
+      confirmed: '长安遗址与相关研究发现水渠、排水沟和涵洞遗迹，城市水系与道路、坊区存在密切关系。',
+      interpretation: '游戏把难以远距离看见的渠沟浓缩为道路边的考古点，并用拓片任务提示其工程属性。',
+      uncertain: '该游戏坐标不对应一处已确认的具体涵洞，断面尺寸、材料与水流方向属于解释性设置。'
+    },
+    sources: ['唐长安城水系考古研究', '辛德勇《隋唐两京丛考》']
+  },
+  {
+    id: 'well-yard',
+    indexLabel: '拾肆',
+    title: '坊内井台',
+    subtitle: '居民日常取水的公共节点',
+    guide: '井台把城市基础设施带回日常生活。取水、洗涤、交谈和邻里关系，都可能围绕一处小尺度空间展开。',
+    evidence: {
+      confirmed: '唐长安遗址发现数量众多的水井，井圈材料和结构多样，说明井水是坊内生活的重要水源。',
+      interpretation: '普通坊区以井台和周边生活物件表现共享用水场景，位置服务于游览路线而非遗址复位。',
+      uncertain: '单口井的使用者范围、清洁方式、具体水质与公元 750 年的维护状态通常难以确定。'
+    },
+    sources: ['唐长安城居住区考古资料', 'Charles D. Benn, China’s Golden Age']
+  },
+  {
+    id: 'east-ward-residence',
+    indexLabel: '拾伍',
+    title: '东部普通宅院',
+    subtitle: '坊格之中的家庭与邻里',
+    guide: '离开市场和宫殿后，成片住宅才是大多数居民生活的长安。院落、巷道、井台和树木共同构成城市的日常纹理。',
+    evidence: {
+      confirmed: '考古与文献表明坊内包含住宅、寺观、作坊等多种空间，居民身份与宅院规模存在明显差异。',
+      interpretation: '模型通过重复但有变化的院落组团表达高密度住宅区，并用户籍任务引导玩家关注普通人。',
+      uncertain: '当前东坊建筑不对应具体历史住户，各院落的产权、人口和室内功能均为概括性表达。'
+    },
+    sources: ['徐松《唐两京城坊考》', '敦煌吐鲁番户籍文书研究']
+  },
+  {
+    id: 'roof-tile-kiln-trace',
+    indexLabel: '拾陆',
+    title: '瓦当与修缮痕迹',
+    subtitle: '从建筑构件观察城市更新',
+    guide: '屋顶并非建成后永久不变。破损瓦片、替换构件和施工痕迹提示我们，长安一直需要工匠持续维护。',
+    evidence: {
+      confirmed: '长安城及唐代遗址出土大量瓦当、板瓦、筒瓦等建筑构件，不同纹样与制作痕迹可用于研究建筑年代和等级。',
+      interpretation: '考古点以散落构件和修缮场景概括材料循环，不宣称这里就是一座已确认的窑址。',
+      uncertain: '构件的原建筑、烧造地点、运输路线与某次修缮事件之间通常难以建立一一对应。'
+    },
+    sources: ['唐代建筑瓦作考古研究', '傅熹年《中国古代建筑史》']
+  },
+  {
+    id: 'palace-archive-court',
+    indexLabel: '拾柒',
+    title: '宫城文书院落',
+    subtitle: '权力背后的档案劳动',
+    guide: '朝会之外，大量文书需要起草、抄录、封缄、传递和保存。宫城也包含支撑行政运作的安静工作空间。',
+    evidence: {
+      confirmed: '唐代中央机构设有承担文书与档案职责的职官，官文书具有较成熟的格式和流转制度。',
+      interpretation: '沙盘借内廷侧院和典籍吏任务表现行政劳动，院落名称与位置属于体验导向的合成。',
+      uncertain: '太极宫内实际档案库的精确位置、建筑尺度和天宝年间藏档数量仍缺乏直接复原依据。'
+    },
+    sources: ['《唐六典》', '刘后滨《唐代中书门下体制研究》']
+  },
+  {
+    id: 'imperial-service-lane',
+    indexLabel: '拾捌',
+    title: '内廷夹道',
+    subtitle: '宏大宫殿背后的服务路线',
+    guide: '中轴用于展现礼仪，侧面的夹道则承担人员、物资与文书流动。两类路线共同维持宫廷空间的实际运转。',
+    evidence: {
+      confirmed: '大型宫殿群通常由中轴殿院、侧院、廊庑、门道和服务空间共同构成，通行具有等级与功能差异。',
+      interpretation: '模型在内廷两侧保留可漫游道路，并把封检木签放在东侧夹道，引导玩家偏离主轴观察宫城。',
+      uncertain: '游戏中的夹道宽度、门禁方式、使用人群和物资路线不代表天宝时期某条具体道路的精确复原。'
+    },
+    sources: ['王贵祥《隋唐长安城宫殿建筑研究》', '傅熹年《中国古代建筑史》']
   }
 ];
 

@@ -3,7 +3,7 @@ import { westMarketWorld } from './world';
 
 describe('discovery archive data', () => {
   it('defines discovery cards from the market route through Taiji Palace', () => {
-    expect(discoveries).toHaveLength(10);
+    expect(discoveries).toHaveLength(18);
 
     for (const discovery of discoveries) {
       expect(discovery.id).toMatch(/^[a-z0-9-]+$/);
@@ -23,6 +23,19 @@ describe('discovery archive data', () => {
       'chengtian-gate',
       'taiji-hall',
       'inner-palace-garden'
+    ]));
+  });
+
+  it('adds southern city, waterworks, ward-life, and archive discoveries', () => {
+    expect(discoveries.map((discovery) => discovery.id)).toEqual(expect.arrayContaining([
+      'mingde-gate-axis',
+      'city-wall-rampart',
+      'canal-culvert',
+      'well-yard',
+      'east-ward-residence',
+      'roof-tile-kiln-trace',
+      'palace-archive-court',
+      'imperial-service-lane'
     ]));
   });
 

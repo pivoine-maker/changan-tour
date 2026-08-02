@@ -296,7 +296,15 @@ export const westMarketWorld: WorldModel = {
     { discoveryId: 'imperial-offices', position: { x: 158, z: 122 }, triggerRadius: 7 },
     { discoveryId: 'chengtian-gate', position: { x: 194, z: 164 }, triggerRadius: 7 },
     { discoveryId: 'taiji-hall', position: { x: 194, z: 208 }, triggerRadius: 8 },
-    { discoveryId: 'inner-palace-garden', position: { x: 194, z: 276 }, triggerRadius: 8 }
+    { discoveryId: 'inner-palace-garden', position: { x: 194, z: 276 }, triggerRadius: 8 },
+    { discoveryId: 'mingde-gate-axis', position: { x: 194, z: -276 }, triggerRadius: 10 },
+    { discoveryId: 'city-wall-rampart', position: { x: 174, z: -276 }, triggerRadius: 8 },
+    { discoveryId: 'canal-culvert', position: { x: 78, z: -164 }, triggerRadius: 8 },
+    { discoveryId: 'well-yard', position: { x: 30, z: -108 }, triggerRadius: 8 },
+    { discoveryId: 'east-ward-residence', position: { x: 366, z: 60 }, triggerRadius: 9 },
+    { discoveryId: 'roof-tile-kiln-trace', position: { x: 414, z: 116 }, triggerRadius: 9 },
+    { discoveryId: 'palace-archive-court', position: { x: 214, z: 252 }, triggerRadius: 8 },
+    { discoveryId: 'imperial-service-lane', position: { x: 214, z: 268 }, triggerRadius: 8 }
   ]
 };
 

@@ -46,6 +46,21 @@ describe('quest state', () => {
     expect(loadQuestProgress(storage).activeChapterId).toBe('ward-curfew');
   });
 
+  it('resumes legacy four-chapter completion at the first new chapter', () => {
+    storage.setItem('tang-changan-west-market.quests.v1', JSON.stringify({
+      activeChapterId: null,
+      activeObjectiveIndex: 0,
+      completedChapterIds: ['market-passage', 'ward-curfew', 'zhuque-axis', 'palace-ritual'],
+      treasureIds: ['passage-document', 'ward-key', 'zhuque-token', 'palace-standard'],
+      knowledgeIds: ['silk-road-trade', 'ward-curfew-order', 'tang-roof-craft', 'zhuque-ritual-traffic', 'taiji-palace-ritual']
+    }));
+
+    expect(loadQuestProgress(storage)).toMatchObject({
+      activeChapterId: 'southern-gate-survey',
+      activeObjectiveIndex: 0
+    });
+  });
+
   it('ignores inactive entities and clears all progress on reset', () => {
     const state = createQuestState(storage);
 

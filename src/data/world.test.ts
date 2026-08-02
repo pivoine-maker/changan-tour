@@ -17,7 +17,7 @@ describe('west market world model', () => {
   });
 
   it('defines discoverable landmarks from the market to Taiji Palace', () => {
-    expect(westMarketWorld.landmarks).toHaveLength(10);
+    expect(westMarketWorld.landmarks).toHaveLength(18);
 
     for (const landmark of westMarketWorld.landmarks) {
       expect(landmark.position.x).toBeGreaterThanOrEqual(westMarketWorld.bounds.minX);

@@ -1,6 +1,7 @@
 import { discoveries, discoveryById, type DiscoveryCard, type DiscoveryId } from '../data/discoveries';
 import {
   knowledgeById,
+  questChapters,
   questNpcs,
   treasureById,
   type QuestChapter,
@@ -278,7 +279,7 @@ export function createAppUi(options: AppUiOptions): AppUi {
     questTitle.textContent = view.currentChapter
       ? `${view.currentChapter.numberLabel} · ${view.currentChapter.title}`
       : '长安寻宝完成';
-    questSubtitle.textContent = view.currentChapter?.subtitle ?? '四件历史线索已经集齐。';
+    questSubtitle.textContent = view.currentChapter?.subtitle ?? '八件历史线索已经集齐。';
     questObjective.textContent = view.currentObjective?.title ?? '长安寻宝完成';
     questInstruction.textContent = view.currentObjective?.instruction ?? '继续自由漫游，重读档案与知识卡。';
     questMeterBar.style.width = `${getQuestCompletionPercent(view)}%`;
@@ -359,7 +360,7 @@ function getQuestCompletionPercent(view: QuestProgressView): number {
   const chapterFraction = view.currentChapter
     ? view.progress.activeObjectiveIndex / Math.max(1, view.currentChapter.objectives.length)
     : 0;
-  return view.currentChapter ? ((completedChapters + chapterFraction) / 4) * 100 : 100;
+  return view.currentChapter ? ((completedChapters + chapterFraction) / questChapters.length) * 100 : 100;
 }
 
 function renderClueBag(progress: QuestProgress): string {

@@ -56,13 +56,17 @@ export function loadQuestProgress(storage: Storage): QuestProgress {
 
   try {
     const parsed = JSON.parse(raw) as Partial<QuestProgress>;
-    const activeChapterId = parsed.activeChapterId === null || questChapterById.has(parsed.activeChapterId as QuestChapterId)
+    const completedChapterIds = uniqueValid(parsed.completedChapterIds, (id): id is QuestChapterId => questChapterById.has(id as QuestChapterId));
+    let activeChapterId = parsed.activeChapterId === null || questChapterById.has(parsed.activeChapterId as QuestChapterId)
       ? parsed.activeChapterId as QuestChapterId | null
       : questChapters[0]?.id ?? null;
+    if (activeChapterId === null) {
+      activeChapterId = questChapters.find((chapter) => !completedChapterIds.includes(chapter.id))?.id ?? null;
+    }
     return {
       activeChapterId,
       activeObjectiveIndex: Number.isInteger(parsed.activeObjectiveIndex) ? Math.max(0, parsed.activeObjectiveIndex ?? 0) : 0,
-      completedChapterIds: uniqueValid(parsed.completedChapterIds, (id): id is QuestChapterId => questChapterById.has(id as QuestChapterId)),
+      completedChapterIds,
       treasureIds: uniqueValid(parsed.treasureIds, (id): id is TreasureId => typeof id === 'string'),
       knowledgeIds: uniqueValid(parsed.knowledgeIds, (id): id is KnowledgeId => typeof id === 'string')
     };
