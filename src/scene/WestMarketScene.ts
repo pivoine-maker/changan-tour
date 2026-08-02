@@ -20,7 +20,7 @@ import {
   getNextNpcIndex,
   getNpcCameraRig,
   getTravelerCameraRig,
-  panCameraTarget,
+  panTopDownMapTarget,
   shouldFollowTraveler,
   updateFollowTarget
 } from './cameraControls';
@@ -165,7 +165,6 @@ export class WestMarketScene {
   private distance = 188;
   private readonly cameraTarget = new THREE.Vector3();
   private isDragging = false;
-  private isPanning = false;
   private manuallyExploring = false;
   private followTraveler = true;
   private dragDistance = 0;
@@ -175,7 +174,7 @@ export class WestMarketScene {
   private activeQuestEntityId: QuestEntityId | null = null;
   private locatedNpcId: QuestEntityId | null = null;
   private locatedNpcIndex = -1;
-  private placeLabelsVisible = false;
+  private placeLabelsVisible = true;
   private animationFrame = 0;
 
   constructor(options: WestMarketSceneOptions) {
@@ -193,6 +192,7 @@ export class WestMarketScene {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.15;
+    this.camera.up.set(0, 0, 1);
     this.container.append(this.renderer.domElement);
     this.addPlaceLabelLayer();
 
@@ -308,7 +308,7 @@ export class WestMarketScene {
   }
 
   private addPlaceLabelLayer(): void {
-    this.placeLabelLayer.className = 'place-label-layer';
+    this.placeLabelLayer.className = 'place-label-layer is-visible';
     this.placeLabelLayer.setAttribute('aria-hidden', 'true');
     for (const label of this.placeLabels) {
       const element = document.createElement('span');
@@ -669,7 +669,6 @@ export class WestMarketScene {
 
   private readonly handlePointerDown = (event: PointerEvent): void => {
     this.isDragging = true;
-    this.isPanning = event.button === 2 || event.shiftKey;
     this.dragDistance = 0;
     this.lastPointer = { x: event.clientX, y: event.clientY };
   };
@@ -686,19 +685,15 @@ export class WestMarketScene {
       this.manuallyExploring = true;
       this.followTraveler = false;
     }
-    if (this.isPanning) {
-      const nextTarget = panCameraTarget(this.cameraTarget, dx, dy, this.yaw, this.distance);
-      this.cameraTarget.set(nextTarget.x, nextTarget.y, nextTarget.z);
-    } else {
-      this.yaw -= dx * 0.006;
-      this.pitch = clampCameraPitch(this.pitch + dy * 0.004);
-    }
+    const nextTarget = panTopDownMapTarget(this.cameraTarget, dx, dy, this.distance);
+    this.cameraTarget.set(nextTarget.x, nextTarget.y, nextTarget.z);
+    this.yaw = 0;
+    this.pitch = clampCameraPitch(this.pitch);
     this.updateCamera();
   };
 
   private readonly handlePointerUp = (): void => {
     this.isDragging = false;
-    this.isPanning = false;
   };
 
   private readonly handleContextMenu = (event: MouseEvent): void => {
@@ -707,14 +702,7 @@ export class WestMarketScene {
 
   private readonly handleWheel = (event: WheelEvent): void => {
     event.preventDefault();
-    this.distance = clampCameraDistance(this.distance + event.deltaY * 0.06);
-    if (this.distance < 45) {
-      const focusBlend = THREE.MathUtils.smoothstep(45 - this.distance, 0, 27);
-      this.cameraTarget.lerp(
-        new THREE.Vector3(this.traveler.position.x, 1.2, this.traveler.position.z),
-        focusBlend * 0.45
-      );
-    }
+    this.distance = clampCameraDistance(this.distance + event.deltaY * 0.18);
     this.updateCamera();
   };
 
@@ -780,10 +768,9 @@ export class WestMarketScene {
   };
 
   private updateCamera(): void {
-    const x = this.cameraTarget.x + Math.sin(this.yaw) * Math.cos(this.pitch) * this.distance;
-    const z = this.cameraTarget.z + Math.cos(this.yaw) * Math.cos(this.pitch) * this.distance;
-    const y = this.cameraTarget.y + Math.sin(this.pitch) * this.distance;
-    this.camera.position.set(x, y, z);
+    this.yaw = 0;
+    this.pitch = Math.PI / 2;
+    this.camera.position.set(this.cameraTarget.x, this.cameraTarget.y + this.distance, this.cameraTarget.z);
     this.camera.lookAt(this.cameraTarget);
   }
 

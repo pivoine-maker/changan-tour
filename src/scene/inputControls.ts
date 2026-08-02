@@ -74,7 +74,7 @@ export function moveWithRoadSnap(
 }
 
 export function zoomCameraDistance(distance: number, direction: 'in' | 'out'): number {
-  return clampCameraDistance(distance + (direction === 'in' ? -22 : 22));
+  return clampCameraDistance(distance + (direction === 'in' ? -40 : 40));
 }
 
 function snapToRoad(

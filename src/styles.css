@@ -236,8 +236,7 @@ button {
   z-index: 2;
   overflow: hidden;
   pointer-events: none;
-  opacity: 0;
-  transition: opacity 180ms ease;
+  opacity: 1;
 }
 
 .place-label-layer.is-visible {
@@ -250,21 +249,24 @@ button {
   left: 0;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 8px;
-  border: 1px solid rgba(232, 198, 144, 0.24);
-  border-radius: 999px;
-  color: #efd2a0;
-  background: rgba(24, 17, 14, 0.62);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.3);
-  backdrop-filter: blur(8px);
+  gap: 4px;
+  padding: 3px 6px;
+  border: 0;
+  border-bottom: 1px solid rgba(235, 196, 126, 0.32);
+  border-radius: 2px;
+  color: rgba(86, 52, 28, 0.94);
+  background: rgba(239, 204, 142, 0.22);
+  box-shadow: 0 1px 0 rgba(255, 235, 181, 0.26), 0 0 10px rgba(47, 26, 13, 0.08);
   font-family: "Noto Serif SC", serif;
-  font-size: 11px;
-  letter-spacing: 0.08em;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-shadow: 0 1px 0 rgba(249, 226, 174, 0.45), 0 0 6px rgba(255, 230, 174, 0.3);
   white-space: nowrap;
   opacity: 0;
   will-change: transform;
-  transition: opacity 120ms ease;
+  mix-blend-mode: screen;
+  transition: opacity 90ms ease;
 }
 
 .place-label.is-visible {
@@ -272,45 +274,44 @@ button {
 }
 
 .place-label i {
-  display: grid;
-  width: 16px;
-  height: 16px;
-  flex: 0 0 16px;
-  place-content: center;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
+  display: inline;
+  width: auto;
+  height: auto;
+  flex: 0 0 auto;
+  color: rgba(128, 68, 36, 0.68);
+  background: transparent;
   font-style: normal;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .place-label--palace,
 .place-label--gate {
-  border-color: rgba(226, 181, 91, 0.42);
-  color: #f5d58f;
-  background: rgba(64, 42, 18, 0.66);
+  border-bottom-color: rgba(210, 143, 43, 0.45);
+  color: rgba(115, 68, 19, 0.96);
+  background: rgba(244, 192, 92, 0.26);
 }
 
 .place-label--avenue {
-  color: #ead9bf;
-  background: rgba(64, 54, 42, 0.56);
+  color: rgba(75, 57, 37, 0.9);
+  background: rgba(245, 230, 184, 0.2);
 }
 
 .place-label--npc {
-  border-color: rgba(124, 219, 207, 0.48);
-  color: #b9f3ea;
-  background: rgba(12, 62, 58, 0.62);
+  border-bottom-color: rgba(56, 153, 146, 0.48);
+  color: rgba(30, 112, 106, 0.98);
+  background: rgba(137, 219, 210, 0.25);
 }
 
 .place-label--treasure {
-  border-color: rgba(239, 177, 75, 0.48);
-  color: #ffd58d;
-  background: rgba(83, 48, 9, 0.66);
+  border-bottom-color: rgba(198, 116, 23, 0.5);
+  color: rgba(137, 76, 12, 0.98);
+  background: rgba(238, 177, 75, 0.28);
 }
 
 .place-label--discovery {
-  border-color: rgba(217, 99, 75, 0.46);
-  color: #ffb6a5;
-  background: rgba(78, 29, 22, 0.62);
+  border-bottom-color: rgba(182, 65, 48, 0.46);
+  color: rgba(134, 43, 31, 0.98);
+  background: rgba(218, 100, 77, 0.24);
 }
 
 .scene-vignette {
