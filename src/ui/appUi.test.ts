@@ -113,4 +113,40 @@ describe('app UI controls', () => {
     expect(button?.textContent).toContain('显示地名');
     expect(button?.getAttribute('aria-pressed')).toBe('false');
   });
+
+  it('collapses the archive sidebar to give the map more room', () => {
+    const root = document.createElement('div');
+
+    createAppUi({
+      root,
+      onResetView: vi.fn(),
+      onLocateTraveler: vi.fn(),
+      onLocateNpc: vi.fn(),
+      onTogglePlaceLabels: vi.fn(),
+      onClearProgress: vi.fn(),
+      onZoomIn: vi.fn(),
+      onZoomOut: vi.fn()
+    });
+
+    const stage = root.querySelector<HTMLElement>('.game-stage');
+    const panel = root.querySelector<HTMLElement>('#archive-panel');
+    const body = root.querySelector<HTMLElement>('#archive-panel-body');
+    const button = root.querySelector<HTMLButtonElement>('#toggle-archive-panel');
+
+    expect(button?.getAttribute('aria-expanded')).toBe('true');
+    expect(button?.getAttribute('aria-label')).toBe('收起右侧档案栏');
+
+    button?.click();
+    expect(stage?.classList.contains('is-archive-collapsed')).toBe(true);
+    expect(panel?.classList.contains('is-collapsed')).toBe(true);
+    expect(body?.getAttribute('aria-hidden')).toBe('true');
+    expect(button?.getAttribute('aria-expanded')).toBe('false');
+    expect(button?.getAttribute('aria-label')).toBe('展开右侧档案栏');
+
+    button?.click();
+    expect(stage?.classList.contains('is-archive-collapsed')).toBe(false);
+    expect(panel?.classList.contains('is-collapsed')).toBe(false);
+    expect(body?.getAttribute('aria-hidden')).toBe('false');
+    expect(button?.getAttribute('aria-expanded')).toBe('true');
+  });
 });

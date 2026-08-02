@@ -83,37 +83,43 @@ export function createAppUi(options: AppUiOptions): AppUi {
           <article class="npc-dialogue" id="npc-dialogue" aria-live="polite"></article>
         </section>
 
-        <aside class="archive-panel">
-          <div class="archive-header">
-            <div>
-              <p class="overline">FIELD ARCHIVE · 实地档案</p>
-              <h2>长安探索</h2>
+        <aside class="archive-panel" id="archive-panel" aria-label="长安探索档案栏">
+          <button class="archive-collapse-button" id="toggle-archive-panel" type="button" aria-controls="archive-panel-body" aria-expanded="true" aria-label="收起右侧档案栏">
+            <span class="archive-collapse-icon" aria-hidden="true">›</span>
+            <span class="archive-collapse-text">收起档案栏</span>
+          </button>
+          <div class="archive-panel-body" id="archive-panel-body" aria-hidden="false">
+            <div class="archive-header">
+              <div>
+                <p class="overline">FIELD ARCHIVE · 实地档案</p>
+                <h2>长安探索</h2>
+              </div>
+              <button class="text-button" id="clear-progress" type="button">清除记录</button>
             </div>
-            <button class="text-button" id="clear-progress" type="button">清除记录</button>
+            <div class="archive-tabs" role="tablist" aria-label="右侧内容切换">
+              <button class="archive-tab is-active" id="tab-quest" type="button" role="tab" aria-controls="quest-view" aria-selected="true">寻宝任务</button>
+              <button class="archive-tab" id="tab-archive" type="button" role="tab" aria-controls="archive-view" aria-selected="false">考古发现</button>
+            </div>
+            <section class="sidebar-view is-active" id="quest-view" role="tabpanel" aria-labelledby="tab-quest">
+              <aside class="quest-panel" aria-label="当前寻宝任务">
+                <p class="overline">QUEST · 长安寻宝</p>
+                <h2 id="quest-title">等待任务</h2>
+                <p id="quest-subtitle">靠近 NPC 或发光线索推进章节。</p>
+                <div class="quest-objective"><span>当前目标</span><strong id="quest-objective">从西门进入长安</strong><small id="quest-instruction">沿街探索，寻找第一位引路人。</small></div>
+                <div class="quest-meter"><span id="quest-meter-bar"></span></div>
+                <section class="clue-bag" aria-label="线索背包"><h3>线索背包</h3><div id="clue-list"></div></section>
+              </aside>
+            </section>
+            <section class="sidebar-view" id="archive-view" role="tabpanel" aria-labelledby="tab-archive" hidden>
+              <div class="archive-progress"><span id="progress-bar"></span></div>
+              <div class="discovery-list" id="discovery-list"></div>
+              <article class="archive-card" id="archive-card"></article>
+            </section>
+            <footer class="archive-footer">
+              <span>史料、考古与空间推演共同构成</span>
+              <span>Prototype · 2026</span>
+            </footer>
           </div>
-          <div class="archive-tabs" role="tablist" aria-label="右侧内容切换">
-            <button class="archive-tab is-active" id="tab-quest" type="button" role="tab" aria-controls="quest-view" aria-selected="true">寻宝任务</button>
-            <button class="archive-tab" id="tab-archive" type="button" role="tab" aria-controls="archive-view" aria-selected="false">考古发现</button>
-          </div>
-          <section class="sidebar-view is-active" id="quest-view" role="tabpanel" aria-labelledby="tab-quest">
-            <aside class="quest-panel" aria-label="当前寻宝任务">
-              <p class="overline">QUEST · 长安寻宝</p>
-              <h2 id="quest-title">等待任务</h2>
-              <p id="quest-subtitle">靠近 NPC 或发光线索推进章节。</p>
-              <div class="quest-objective"><span>当前目标</span><strong id="quest-objective">从西门进入长安</strong><small id="quest-instruction">沿街探索，寻找第一位引路人。</small></div>
-              <div class="quest-meter"><span id="quest-meter-bar"></span></div>
-              <section class="clue-bag" aria-label="线索背包"><h3>线索背包</h3><div id="clue-list"></div></section>
-            </aside>
-          </section>
-          <section class="sidebar-view" id="archive-view" role="tabpanel" aria-labelledby="tab-archive" hidden>
-            <div class="archive-progress"><span id="progress-bar"></span></div>
-            <div class="discovery-list" id="discovery-list"></div>
-            <article class="archive-card" id="archive-card"></article>
-          </section>
-          <footer class="archive-footer">
-            <span>史料、考古与空间推演共同构成</span>
-            <span>Prototype · 2026</span>
-          </footer>
         </aside>
       </main>
     </div>
@@ -125,6 +131,10 @@ export function createAppUi(options: AppUiOptions): AppUi {
   const placeLabelsButton = requireElement<HTMLButtonElement>(options.root, '#toggle-place-labels');
   const zoomInButton = requireElement<HTMLButtonElement>(options.root, '#zoom-in');
   const zoomOutButton = requireElement<HTMLButtonElement>(options.root, '#zoom-out');
+  const gameStage = requireElement<HTMLElement>(options.root, '.game-stage');
+  const archivePanel = requireElement<HTMLElement>(options.root, '#archive-panel');
+  const archivePanelBody = requireElement<HTMLElement>(options.root, '#archive-panel-body');
+  const archiveToggleButton = requireElement<HTMLButtonElement>(options.root, '#toggle-archive-panel');
   const clearProgressButton = requireElement<HTMLButtonElement>(options.root, '#clear-progress');
   const list = requireElement<HTMLElement>(options.root, '#discovery-list');
   const card = requireElement<HTMLElement>(options.root, '#archive-card');
@@ -147,8 +157,10 @@ export function createAppUi(options: AppUiOptions): AppUi {
   let selectedId: DiscoveryId | null = null;
   let toastTimer = 0;
   let dialogueTimer = 0;
+  let layoutTimer = 0;
   let questHasProgress = false;
   let placeLabelsVisible = false;
+  let archiveCollapsed = false;
 
   resetViewButton.addEventListener('click', options.onResetView);
   locateTravelerButton.addEventListener('click', options.onLocateTraveler);
@@ -159,6 +171,7 @@ export function createAppUi(options: AppUiOptions): AppUi {
   });
   tabQuest.addEventListener('click', () => setSidebarTab('quest'));
   tabArchive.addEventListener('click', () => setSidebarTab('archive'));
+  archiveToggleButton.addEventListener('click', () => setArchiveCollapsed(!archiveCollapsed));
   bindRepeatButton(zoomInButton, options.onZoomIn);
   bindRepeatButton(zoomOutButton, options.onZoomOut);
   clearProgressButton.addEventListener('click', () => {
@@ -172,6 +185,26 @@ export function createAppUi(options: AppUiOptions): AppUi {
     placeLabelsVisible = visible;
     placeLabelsButton.setAttribute('aria-pressed', String(visible));
     placeLabelsButton.innerHTML = `<span>名</span>${visible ? '隐藏地名' : '显示地名'}`;
+  }
+
+  function setArchiveCollapsed(collapsed: boolean): void {
+    archiveCollapsed = collapsed;
+    gameStage.classList.toggle('is-archive-collapsed', collapsed);
+    archivePanel.classList.toggle('is-collapsed', collapsed);
+    archivePanelBody.setAttribute('aria-hidden', String(collapsed));
+    archiveToggleButton.setAttribute('aria-expanded', String(!collapsed));
+    archiveToggleButton.setAttribute('aria-label', collapsed ? '展开右侧档案栏' : '收起右侧档案栏');
+    archiveToggleButton.innerHTML = `
+      <span class="archive-collapse-icon" aria-hidden="true">${collapsed ? '‹' : '›'}</span>
+      <span class="archive-collapse-text">${collapsed ? '展开档案栏' : '收起档案栏'}</span>
+    `;
+    notifyLayoutChanged();
+  }
+
+  function notifyLayoutChanged(): void {
+    window.clearTimeout(layoutTimer);
+    window.requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+    layoutTimer = window.setTimeout(() => window.dispatchEvent(new Event('resize')), 260);
   }
 
   function render(): void {
