@@ -86,6 +86,29 @@ describe('app UI controls', () => {
     expect(root.querySelector('.knowledge-card')?.textContent).toContain('丝路商旅与西市');
   });
 
+  it('renders archaeology discoveries in a separate list above the detail card', () => {
+    const root = document.createElement('div');
+
+    createAppUi({
+      root,
+      onResetView: vi.fn(),
+      onLocateTraveler: vi.fn(),
+      onLocateNpc: vi.fn(),
+      onTogglePlaceLabels: vi.fn(),
+      onClearProgress: vi.fn(),
+      onZoomIn: vi.fn(),
+      onZoomOut: vi.fn()
+    });
+
+    const archiveView = root.querySelector<HTMLElement>('#archive-view');
+    const discoveryList = root.querySelector<HTMLElement>('#discovery-list');
+    const archiveCard = root.querySelector<HTMLElement>('#archive-card');
+
+    expect(archiveView?.contains(discoveryList)).toBe(true);
+    expect(archiveView?.contains(archiveCard)).toBe(true);
+    expect(discoveryList?.nextElementSibling).toBe(archiveCard);
+  });
+
   it('calculates quest progress across all eight chapters', () => {
     const root = document.createElement('div');
     const ui = createAppUi({

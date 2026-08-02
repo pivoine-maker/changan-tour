@@ -852,7 +852,8 @@ button {
 }
 
 #archive-view {
-  grid-template-rows: 2px auto minmax(0, 1fr);
+  overflow: hidden;
+  grid-template-rows: 2px minmax(0, 188px) minmax(260px, 1fr);
 }
 
 #archive-view.is-active {
@@ -903,9 +904,14 @@ button {
 .discovery-list {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  align-content: start;
   gap: 7px;
+  min-height: 0;
+  overflow-y: auto;
   padding: 16px 24px;
   border-bottom: 1px solid var(--line);
+  scrollbar-color: #67503c transparent;
+  scrollbar-width: thin;
 }
 
 .discovery-list-item {
@@ -978,7 +984,7 @@ button {
 }
 
 .archive-card {
-  min-height: 0;
+  min-height: 260px;
   overflow-y: auto;
   padding: 23px 24px 32px;
   scrollbar-color: #67503c transparent;
