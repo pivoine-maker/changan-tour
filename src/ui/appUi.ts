@@ -78,6 +78,7 @@ export function createAppUi(options: AppUiOptions): AppUi {
             <span><i>⇧拖</i> 平移街区</span>
             <span><i>滚</i> 拉近视角</span>
             <span><i>点</i> 沿街行走</span>
+            <span><i>空格</i> 切换穿越障碍</span>
           </div>
           <div class="discovery-toast" id="discovery-toast" role="status" aria-live="polite"></div>
           <article class="npc-dialogue" id="npc-dialogue" aria-live="polite"></article>

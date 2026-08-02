@@ -37,9 +37,11 @@ import {
   createKeyboardMoveState,
   getKeyboardMoveIntent,
   moveWithRoadSnap,
+  resolveCollision,
   zoomCameraDistance
 } from './inputControls';
 import { getLabelVisibility, rectanglesOverlap, type LabelRect } from './labelProjection';
+import { createMovementObstacles } from './movementObstacles';
 
 interface WestMarketSceneOptions {
   container: HTMLElement;
@@ -153,7 +155,14 @@ export class WestMarketScene {
   private readonly labelWorldPosition = new THREE.Vector3();
   private readonly labelProjectedPosition = new THREE.Vector3();
   private readonly traveler = new THREE.Group();
+  private readonly travelerRingMaterial = new THREE.MeshBasicMaterial({
+    color: 0xf1c87a,
+    transparent: true,
+    opacity: 0.58,
+    side: THREE.DoubleSide
+  });
   private readonly keyboardMoveState = createKeyboardMoveState();
+  private readonly movementObstacles = createMovementObstacles(westMarketWorld, changanCity);
   private readonly walkPlane: THREE.Mesh;
   private readonly clock = new THREE.Clock();
   private currentNodeId = 'n--34-0';
@@ -176,6 +185,7 @@ export class WestMarketScene {
   private locatedNpcId: QuestEntityId | null = null;
   private locatedNpcIndex = -1;
   private placeLabelsVisible = false;
+  private phaseThroughActive = false;
   private animationFrame = 0;
 
   constructor(options: WestMarketSceneOptions) {
@@ -636,8 +646,9 @@ export class WestMarketScene {
 
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(1.45, 1.85, 36),
-      new THREE.MeshBasicMaterial({ color: 0xf1c87a, transparent: true, opacity: 0.58, side: THREE.DoubleSide })
+      this.travelerRingMaterial
     );
+    ring.name = 'traveler-phase-ring';
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.08;
     this.traveler.add(ring);
@@ -722,6 +733,13 @@ export class WestMarketScene {
     if (isEditableTarget(event.target)) {
       return;
     }
+    if (event.code === 'Space') {
+      if (!event.repeat) {
+        this.setPhaseThroughActive(!this.phaseThroughActive);
+      }
+      event.preventDefault();
+      return;
+    }
     if (!this.keyboardMoveState.setKey(event.code, true)) {
       return;
     }
@@ -729,6 +747,10 @@ export class WestMarketScene {
   };
 
   private readonly handleKeyUp = (event: KeyboardEvent): void => {
+    if (event.code === 'Space') {
+      event.preventDefault();
+      return;
+    }
     if (!this.keyboardMoveState.setKey(event.code, false)) {
       return;
     }
@@ -872,7 +894,21 @@ export class WestMarketScene {
     if (distance > 0.05) {
       const step = Math.min(distance, delta * 11);
       direction.normalize();
-      this.traveler.position.addScaledVector(direction, step);
+      const desired = {
+        x: this.traveler.position.x + direction.x * step,
+        z: this.traveler.position.z + direction.z * step
+      };
+      const nextPosition = resolveCollision(
+        { x: this.traveler.position.x, z: this.traveler.position.z },
+        desired,
+        this.movementObstacles,
+        this.phaseThroughActive
+      );
+      const moved = Math.hypot(nextPosition.x - this.traveler.position.x, nextPosition.z - this.traveler.position.z) > 0.0001;
+      if (!moved) {
+        return;
+      }
+      this.traveler.position.set(nextPosition.x, 0.9, nextPosition.z);
       this.traveler.rotation.y = Math.atan2(direction.x, direction.z);
       this.checkDiscovery();
       this.checkQuestInteraction();
@@ -911,7 +947,9 @@ export class WestMarketScene {
       intent,
       delta,
       westMarketWorld.roadNodes,
-      westMarketWorld.roadEdges
+      westMarketWorld.roadEdges,
+      this.movementObstacles,
+      this.phaseThroughActive
     );
 
     this.route = [];
@@ -925,6 +963,18 @@ export class WestMarketScene {
     this.checkQuestInteraction();
     this.onMove?.({ x: nextPose.x, z: nextPose.z });
     return true;
+  }
+
+  private setPhaseThroughActive(active: boolean): void {
+    if (active === this.phaseThroughActive) {
+      return;
+    }
+
+    this.phaseThroughActive = active;
+    this.travelerRingMaterial.color.set(active ? 0x86e5da : 0xf1c87a);
+    this.travelerRingMaterial.opacity = active ? 0.9 : 0.58;
+    const ring = this.traveler.getObjectByName('traveler-phase-ring');
+    ring?.scale.setScalar(active ? 1.32 : 1);
   }
 
   private advanceRouteTarget(): void {

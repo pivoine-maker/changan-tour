@@ -1,4 +1,10 @@
-import { createKeyboardMoveState, getKeyboardMoveIntent, moveWithRoadSnap, zoomCameraDistance } from './inputControls';
+import {
+  createKeyboardMoveState,
+  getKeyboardMoveIntent,
+  moveWithRoadSnap,
+  resolveCollision,
+  zoomCameraDistance
+} from './inputControls';
 
 describe('input controls', () => {
   it('tracks WASD key state and exposes movement intent', () => {
@@ -41,6 +47,48 @@ describe('input controls', () => {
     expect(result.x).toBe(194);
     expect(result.z).toBe(80);
     expect(result.heading).toBeGreaterThan(0);
+  });
+
+  it('blocks normal walking before entering a wall obstacle', () => {
+    const result = resolveCollision(
+      { x: 0, z: 0 },
+      { x: 0, z: 10 },
+      [{ x: 0, z: 6, width: 12, depth: 2 }],
+      false
+    );
+
+    expect(result.x).toBe(0);
+    expect(result.z).toBeLessThan(5);
+    expect(result.z).toBeGreaterThan(3.5);
+  });
+
+  it('lets the traveler phase through obstacles while phase mode is active', () => {
+    const result = resolveCollision(
+      { x: 0, z: 0 },
+      { x: 0, z: 10 },
+      [{ x: 0, z: 6, width: 12, depth: 2 }],
+      true
+    );
+
+    expect(result).toEqual({ x: 0, z: 10 });
+  });
+
+  it('releases road snapping while phasing for unrestricted movement', () => {
+    const result = moveWithRoadSnap(
+      { x: 0, z: 0, heading: Math.PI / 2 },
+      { forward: 1, turn: 0, active: true },
+      1,
+      [
+        { id: 'south', x: 0, z: -20 },
+        { id: 'north', x: 0, z: 20 }
+      ],
+      [{ from: 'south', to: 'north' }],
+      [{ x: 5, z: 0, width: 2, depth: 10 }],
+      true
+    );
+
+    expect(result.x).toBeCloseTo(10);
+    expect(result.z).toBeCloseTo(0);
   });
 
   it('zooms camera distance by button direction using the existing clamp', () => {

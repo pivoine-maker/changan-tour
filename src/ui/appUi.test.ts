@@ -44,6 +44,8 @@ describe('app UI controls', () => {
     expect(root.querySelector('#locate-npc')?.textContent).toContain('找到 NPC');
     expect(root.querySelector('#zoom-in')?.textContent).toBe('+');
     expect(root.querySelector('#zoom-out')?.textContent).toBe('−');
+    expect(root.querySelector('#controls-hint')?.textContent).toContain('空格');
+    expect(root.querySelector('#controls-hint')?.textContent).toContain('穿越障碍');
     expect(onZoomIn).toHaveBeenCalledTimes(1);
     expect(onZoomOut).toHaveBeenCalledTimes(1);
     expect(onLocateNpc).toHaveBeenCalledTimes(1);

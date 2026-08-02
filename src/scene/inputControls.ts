@@ -4,6 +4,8 @@ import { clampCameraDistance } from './cameraControls';
 const MOVEMENT_CODES = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD']);
 const WALK_SPEED = 10;
 const TURN_SPEED = 1.9;
+const TRAVELER_COLLISION_RADIUS = 1.1;
+const COLLISION_BACKOFF = 0.15;
 
 export interface KeyboardMoveState {
   setKey: (code: string, pressed: boolean) => boolean;
@@ -21,6 +23,15 @@ export interface TravelerPose {
   x: number;
   z: number;
   heading: number;
+}
+
+export interface MovementObstacle {
+  id?: string;
+  x: number;
+  z: number;
+  width: number;
+  depth: number;
+  rotation?: number;
 }
 
 export function createKeyboardMoveState(): KeyboardMoveState {
@@ -57,7 +68,9 @@ export function moveWithRoadSnap(
   intent: MoveIntent,
   delta: number,
   nodes: RoadNode[],
-  edges: RoadEdge[] = []
+  edges: RoadEdge[] = [],
+  obstacles: MovementObstacle[] = [],
+  phaseThrough = false
 ): TravelerPose {
   const heading = normalizeAngle(pose.heading + intent.turn * TURN_SPEED * delta);
   if (intent.forward === 0) {
@@ -69,8 +82,49 @@ export function moveWithRoadSnap(
     x: pose.x + Math.sin(heading) * distance,
     z: pose.z + Math.cos(heading) * distance
   };
+  if (phaseThrough) {
+    return { ...desired, heading };
+  }
+
   const snapped = snapToRoad(desired, nodes, edges);
-  return { ...snapped, heading };
+  const resolved = resolveCollision(pose, snapped, obstacles, false);
+  return { ...resolved, heading };
+}
+
+export function resolveCollision(
+  from: { x: number; z: number },
+  desired: { x: number; z: number },
+  obstacles: MovementObstacle[],
+  phaseThrough: boolean
+): { x: number; z: number } {
+  if (phaseThrough || obstacles.length === 0) {
+    return desired;
+  }
+
+  const dx = desired.x - from.x;
+  const dz = desired.z - from.z;
+  const movementLength = Math.hypot(dx, dz);
+  if (movementLength === 0) {
+    return desired;
+  }
+
+  let firstCollision = Number.POSITIVE_INFINITY;
+  for (const obstacle of obstacles) {
+    const collision = getSegmentObstacleEntry(from, desired, obstacle, TRAVELER_COLLISION_RADIUS);
+    if (collision !== null && collision < firstCollision) {
+      firstCollision = collision;
+    }
+  }
+
+  if (firstCollision === Number.POSITIVE_INFINITY) {
+    return desired;
+  }
+
+  const safeT = Math.max(0, firstCollision - COLLISION_BACKOFF / movementLength);
+  return {
+    x: from.x + dx * safeT,
+    z: from.z + dz * safeT
+  };
 }
 
 export function zoomCameraDistance(distance: number, direction: 'in' | 'out'): number {
@@ -138,6 +192,79 @@ function projectPointToSegment(
   const projection = ((point.x - from.x) * dx + (point.z - from.z) * dz) / lengthSquared;
   const t = Math.max(0, Math.min(1, projection));
   return { x: from.x + dx * t, z: from.z + dz * t };
+}
+
+function getSegmentObstacleEntry(
+  from: { x: number; z: number },
+  to: { x: number; z: number },
+  obstacle: MovementObstacle,
+  radius: number
+): number | null {
+  const localFrom = toObstacleLocalPoint(from, obstacle);
+  const localTo = toObstacleLocalPoint(to, obstacle);
+  const halfWidth = obstacle.width / 2 + radius;
+  const halfDepth = obstacle.depth / 2 + radius;
+
+  if (isInsideExpandedObstacle(localFrom, halfWidth, halfDepth)) {
+    return null;
+  }
+
+  const dx = localTo.x - localFrom.x;
+  const dz = localTo.z - localFrom.z;
+  let entry = 0;
+  let exit = 1;
+
+  const clippedX = clipSegmentAxis(localFrom.x, dx, -halfWidth, halfWidth, entry, exit);
+  if (!clippedX) {
+    return null;
+  }
+  entry = clippedX.entry;
+  exit = clippedX.exit;
+
+  const clippedZ = clipSegmentAxis(localFrom.z, dz, -halfDepth, halfDepth, entry, exit);
+  if (!clippedZ) {
+    return null;
+  }
+
+  return clippedZ.entry >= 0 && clippedZ.entry <= 1 ? clippedZ.entry : null;
+}
+
+function clipSegmentAxis(
+  start: number,
+  delta: number,
+  min: number,
+  max: number,
+  entry: number,
+  exit: number
+): { entry: number; exit: number } | null {
+  if (Math.abs(delta) < 0.000001) {
+    return start < min || start > max ? null : { entry, exit };
+  }
+
+  const t1 = (min - start) / delta;
+  const t2 = (max - start) / delta;
+  const nextEntry = Math.max(entry, Math.min(t1, t2));
+  const nextExit = Math.min(exit, Math.max(t1, t2));
+  return nextEntry > nextExit ? null : { entry: nextEntry, exit: nextExit };
+}
+
+function toObstacleLocalPoint(
+  point: { x: number; z: number },
+  obstacle: MovementObstacle
+): { x: number; z: number } {
+  const rotation = -(obstacle.rotation ?? 0);
+  const dx = point.x - obstacle.x;
+  const dz = point.z - obstacle.z;
+  const cos = Math.cos(rotation);
+  const sin = Math.sin(rotation);
+  return {
+    x: dx * cos - dz * sin,
+    z: dx * sin + dz * cos
+  };
+}
+
+function isInsideExpandedObstacle(point: { x: number; z: number }, halfWidth: number, halfDepth: number): boolean {
+  return Math.abs(point.x) <= halfWidth && Math.abs(point.z) <= halfDepth;
 }
 
 function squaredDistance(a: { x: number; z: number }, b: { x: number; z: number }): number {
