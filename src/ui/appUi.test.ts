@@ -28,6 +28,7 @@ describe('app UI controls', () => {
       onResetView: vi.fn(),
       onLocateTraveler: vi.fn(),
       onLocateNpc,
+      onTogglePlaceLabels: vi.fn(),
       onClearProgress: vi.fn(),
       onZoomIn,
       onZoomOut
@@ -55,6 +56,7 @@ describe('app UI controls', () => {
       onResetView: vi.fn(),
       onLocateTraveler: vi.fn(),
       onLocateNpc: vi.fn(),
+      onTogglePlaceLabels: vi.fn(),
       onClearProgress: vi.fn(),
       onZoomIn: vi.fn(),
       onZoomOut: vi.fn()
@@ -82,7 +84,8 @@ describe('app UI controls', () => {
     expect(root.querySelector('.knowledge-card')?.textContent).toContain('丝路商旅与西市');
   });
 
-  it('keeps place names always on without a topbar toggle', () => {
+  it('toggles the place-name button label and pressed state', () => {
+    const onTogglePlaceLabels = vi.fn();
     const root = document.createElement('div');
 
     createAppUi({
@@ -90,11 +93,24 @@ describe('app UI controls', () => {
       onResetView: vi.fn(),
       onLocateTraveler: vi.fn(),
       onLocateNpc: vi.fn(),
+      onTogglePlaceLabels,
       onClearProgress: vi.fn(),
       onZoomIn: vi.fn(),
       onZoomOut: vi.fn()
     });
 
-    expect(root.querySelector('#toggle-place-labels')).toBeNull();
+    const button = root.querySelector<HTMLButtonElement>('#toggle-place-labels');
+    expect(button?.textContent).toContain('显示地名');
+    expect(button?.getAttribute('aria-pressed')).toBe('false');
+
+    button?.click();
+    expect(onTogglePlaceLabels).toHaveBeenCalledWith(true);
+    expect(button?.textContent).toContain('隐藏地名');
+    expect(button?.getAttribute('aria-pressed')).toBe('true');
+
+    button?.click();
+    expect(onTogglePlaceLabels).toHaveBeenCalledWith(false);
+    expect(button?.textContent).toContain('显示地名');
+    expect(button?.getAttribute('aria-pressed')).toBe('false');
   });
 });

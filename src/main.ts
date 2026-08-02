@@ -36,6 +36,7 @@ const ui = createAppUi({
       ui.showQuestToast(npc.name, npc.role);
     }
   },
+  onTogglePlaceLabels: (visible: boolean) => scene?.setPlaceLabelsVisible(visible),
   onZoomIn: () => scene?.zoomIn(),
   onZoomOut: () => scene?.zoomOut(),
   onClearProgress: () => {

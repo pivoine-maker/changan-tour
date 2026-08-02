@@ -5,52 +5,51 @@ import {
   getNpcCameraRig,
   getNextNpcIndex,
   getDefaultCameraRig,
-  panTopDownMapTarget,
   panCameraTarget,
   shouldFollowTraveler,
   updateFollowTarget
 } from './cameraControls';
 
 describe('camera controls', () => {
-  it('keeps zoom in map-readable bird-eye range', () => {
-    expect(clampCameraDistance(8)).toBe(120);
-    expect(clampCameraDistance(300)).toBe(300);
+  it('allows a ground-level inspection zoom', () => {
+    expect(clampCameraDistance(8)).toBe(18);
+    expect(clampCameraDistance(30)).toBe(30);
     expect(clampCameraDistance(1000)).toBe(900);
   });
 
-  it('locks pitch to a top-down map view', () => {
-    expect(clampCameraPitch(0.12)).toBe(Math.PI / 2);
-    expect(clampCameraPitch(1.4)).toBe(Math.PI / 2);
+  it('keeps pitch usable from low walking view to overhead view', () => {
+    expect(clampCameraPitch(0.12)).toBe(0.24);
+    expect(clampCameraPitch(1.4)).toBe(1.28);
   });
 
-  it('defaults to a north-up bird-eye overview camera', () => {
-    expect(getDefaultCameraRig()).toEqual({ yaw: 0, pitch: Math.PI / 2, distance: 760 });
+  it('defaults to the established overview camera', () => {
+    expect(getDefaultCameraRig()).toEqual({ yaw: -0.72, pitch: 0.82, distance: 760 });
   });
 
-  it('centers the map over the traveler for locate mode', () => {
+  it('places the camera behind the traveler for locate mode', () => {
     expect(getTravelerCameraRig({ x: 194, y: 0.9, z: 164 }, 0)).toEqual({
-      target: { x: 194, y: 0, z: 164 },
-      yaw: 0,
-      pitch: Math.PI / 2,
-      distance: 220
+      target: { x: 194, y: 2.15, z: 168.5 },
+      yaw: Math.PI,
+      pitch: 0.34,
+      distance: 34
     });
   });
 
-  it('centers the map over NPCs', () => {
+  it('frames NPCs from a low inspection angle', () => {
     expect(getNpcCameraRig({ x: -25, y: 1.35, z: 8 })).toEqual({
-      target: { x: -25, y: 0, z: 8 },
-      yaw: 0,
-      pitch: Math.PI / 2,
-      distance: 180
+      target: { x: -25, y: 2.05, z: 8 },
+      yaw: Math.PI * 0.72,
+      pitch: 0.38,
+      distance: 42
     });
   });
 
-  it('keeps west-gate NPC locate mode as a top-down map center', () => {
+  it('frames a west-gate NPC through the open gate approach', () => {
     expect(getNpcCameraRig({ x: -34, y: 1.35, z: 0 })).toEqual({
-      target: { x: -34, y: 0, z: 0 },
-      yaw: 0,
-      pitch: Math.PI / 2,
-      distance: 180
+      target: { x: -34, y: 2.05, z: 0 },
+      yaw: -Math.PI / 2,
+      pitch: 0.3,
+      distance: 30
     });
   });
 
@@ -81,13 +80,5 @@ describe('camera controls', () => {
     expect(panned.x).toBeCloseTo(-4);
     expect(panned.y).toBe(0);
     expect(panned.z).toBeCloseTo(-2);
-  });
-
-  it('pans a north-up map without changing its view angle', () => {
-    expect(panTopDownMapTarget({ x: 194, y: 0, z: 0 }, 25, 10, 500)).toEqual({
-      x: 169,
-      y: 0,
-      z: -10
-    });
   });
 });

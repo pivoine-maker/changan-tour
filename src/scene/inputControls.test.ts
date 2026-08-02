@@ -44,8 +44,8 @@ describe('input controls', () => {
   });
 
   it('zooms camera distance by button direction using the existing clamp', () => {
-    expect(zoomCameraDistance(300, 'in')).toBe(260);
-    expect(zoomCameraDistance(300, 'out')).toBe(340);
-    expect(zoomCameraDistance(130, 'in')).toBe(120);
+    expect(zoomCameraDistance(100, 'in')).toBe(78);
+    expect(zoomCameraDistance(100, 'out')).toBe(122);
+    expect(zoomCameraDistance(20, 'in')).toBe(18);
   });
 });
