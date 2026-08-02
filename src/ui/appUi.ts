@@ -73,13 +73,16 @@ export function createAppUi(options: AppUiOptions): AppUi {
             <button id="zoom-in" type="button" aria-label="拉近视角">+</button>
             <button id="zoom-out" type="button" aria-label="拉远视角">−</button>
           </div>
+          <div class="phase-mode-hint" id="phase-mode-hint" role="note" aria-label="按空格键切换穿越障碍模式">
+            <i>空格键</i>
+            <span><strong>穿越障碍模式</strong><small>按一下即可开启或关闭</small></span>
+          </div>
           <div class="controls-hint" id="controls-hint">
             <span><i>WASD</i> 行走转向</span>
             <span><i>拖</i> 旋转沙盘</span>
             <span><i>⇧拖</i> 平移街区</span>
             <span><i>滚</i> 拉近视角</span>
             <span><i>点</i> 沿街行走</span>
-            <span><i>空格</i> 切换穿越障碍</span>
           </div>
           <div class="discovery-toast" id="discovery-toast" role="status" aria-live="polite"></div>
           <article class="npc-dialogue" id="npc-dialogue" aria-live="polite"></article>
