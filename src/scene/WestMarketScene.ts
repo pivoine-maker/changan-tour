@@ -11,11 +11,13 @@ import {
 import { findTriggeredDiscovery } from '../discoveries/state';
 import { findNearestNode, findPath } from '../navigation/pathfinding';
 import type { DiscoveryId } from '../data/discoveries';
-import { questEntities, type QuestEntity, type QuestEntityId } from '../data/quests';
+import { questEntities, questNpcs, type QuestEntity, type QuestEntityId, type QuestNpc } from '../data/quests';
 import {
   clampCameraDistance,
   clampCameraPitch,
   getDefaultCameraRig,
+  getNextNpcIndex,
+  getNpcCameraRig,
   getTravelerCameraRig,
   panCameraTarget,
   shouldFollowTraveler,
@@ -163,6 +165,9 @@ export class WestMarketScene {
   private lastPointer = { x: 0, y: 0 };
   private currentNearbyDiscovery: DiscoveryId | null = null;
   private currentNearbyQuestEntity: QuestEntityId | null = null;
+  private activeQuestEntityId: QuestEntityId | null = null;
+  private locatedNpcId: QuestEntityId | null = null;
+  private locatedNpcIndex = -1;
   private animationFrame = 0;
 
   constructor(options: WestMarketSceneOptions) {
@@ -213,6 +218,26 @@ export class WestMarketScene {
     this.updateCamera();
   }
 
+  locateNextNpc(): QuestNpc | null {
+    this.locatedNpcIndex = getNextNpcIndex(this.locatedNpcIndex, questNpcs.length);
+    const npc = questNpcs[this.locatedNpcIndex];
+    if (!npc) {
+      return null;
+    }
+
+    const npcRig = getNpcCameraRig({ x: npc.x, y: 1.35, z: npc.z });
+    this.followTraveler = false;
+    this.manuallyExploring = false;
+    this.yaw = npcRig.yaw;
+    this.pitch = npcRig.pitch;
+    this.distance = npcRig.distance;
+    this.cameraTarget.set(npcRig.target.x, npcRig.target.y, npcRig.target.z);
+    this.locatedNpcId = npc.id;
+    this.updateQuestMarkerVisibility();
+    this.updateCamera();
+    return npc;
+  }
+
   zoomIn(): void {
     this.distance = zoomCameraDistance(this.distance, 'in');
     this.updateCamera();
@@ -233,8 +258,14 @@ export class WestMarketScene {
   }
 
   setActiveQuestEntity(id: QuestEntityId | null): void {
+    this.activeQuestEntityId = id;
+    this.updateQuestMarkerVisibility();
+  }
+
+  private updateQuestMarkerVisibility(): void {
     for (const [markerId, marker] of this.questMarkerGroups) {
-      marker.visible = markerId === id;
+      marker.visible = markerId === this.activeQuestEntityId || markerId === this.locatedNpcId;
+      marker.scale.setScalar(markerId === this.locatedNpcId ? 1.25 : 1);
     }
   }
 

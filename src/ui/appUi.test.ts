@@ -21,11 +21,13 @@ describe('app UI controls', () => {
     const root = document.createElement('div');
     const onZoomIn = vi.fn();
     const onZoomOut = vi.fn();
+    const onLocateNpc = vi.fn();
 
     createAppUi({
       root,
       onResetView: vi.fn(),
       onLocateTraveler: vi.fn(),
+      onLocateNpc,
       onClearProgress: vi.fn(),
       onZoomIn,
       onZoomOut
@@ -37,10 +39,13 @@ describe('app UI controls', () => {
     root.querySelector<HTMLButtonElement>('#zoom-out')?.click();
 
     expect(root.querySelector('#locate-traveler')?.textContent).toContain('找到旅人');
+    root.querySelector<HTMLButtonElement>('#locate-npc')?.click();
+    expect(root.querySelector('#locate-npc')?.textContent).toContain('找到 NPC');
     expect(root.querySelector('#zoom-in')?.textContent).toBe('+');
     expect(root.querySelector('#zoom-out')?.textContent).toBe('−');
     expect(onZoomIn).toHaveBeenCalledTimes(1);
     expect(onZoomOut).toHaveBeenCalledTimes(1);
+    expect(onLocateNpc).toHaveBeenCalledTimes(1);
   });
 
   it('renders quest progress, clue bag, and NPC dialogue', () => {
@@ -49,6 +54,7 @@ describe('app UI controls', () => {
       root,
       onResetView: vi.fn(),
       onLocateTraveler: vi.fn(),
+      onLocateNpc: vi.fn(),
       onClearProgress: vi.fn(),
       onZoomIn: vi.fn(),
       onZoomOut: vi.fn()
@@ -66,6 +72,10 @@ describe('app UI controls', () => {
     ui.showNpcDialogue(questNpcs[0], true);
 
     expect(root.querySelector('.quest-panel')?.textContent).toContain('入市寻牒');
+    expect(root.querySelector('.scene-panel .quest-panel')).toBeNull();
+    expect(root.querySelector('.archive-panel .quest-panel')).not.toBeNull();
+    expect(root.querySelector('.archive-tabs')?.textContent).toContain('寻宝任务');
+    expect(root.querySelector('.archive-tabs')?.textContent).toContain('考古发现');
     expect(root.querySelector('.quest-panel')?.textContent).toContain('取得盖印通关牒');
     expect(root.querySelector('.clue-bag')?.textContent).toContain('盖印通关牒');
     expect(root.querySelector('.npc-dialogue')?.textContent).toContain('阿罗罕');

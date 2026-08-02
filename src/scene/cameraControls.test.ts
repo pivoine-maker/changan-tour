@@ -2,6 +2,8 @@ import {
   clampCameraDistance,
   clampCameraPitch,
   getTravelerCameraRig,
+  getNpcCameraRig,
+  getNextNpcIndex,
   getDefaultCameraRig,
   panCameraTarget,
   shouldFollowTraveler,
@@ -33,10 +35,26 @@ describe('camera controls', () => {
     });
   });
 
+  it('frames NPCs from a low inspection angle', () => {
+    expect(getNpcCameraRig({ x: -25, y: 1.35, z: 8 })).toEqual({
+      target: { x: -25, y: 2.05, z: 8 },
+      yaw: Math.PI * 0.72,
+      pitch: 0.38,
+      distance: 42
+    });
+  });
+
   it('supports hybrid follow mode after manual camera movement', () => {
     expect(shouldFollowTraveler({ manuallyExploring: false, followTraveler: true })).toBe(true);
     expect(shouldFollowTraveler({ manuallyExploring: true, followTraveler: true })).toBe(false);
     expect(shouldFollowTraveler({ manuallyExploring: false, followTraveler: false })).toBe(false);
+  });
+
+  it('cycles NPC index with wrapping', () => {
+    expect(getNextNpcIndex(-1, 5)).toBe(0);
+    expect(getNextNpcIndex(0, 5)).toBe(1);
+    expect(getNextNpcIndex(4, 5)).toBe(0);
+    expect(getNextNpcIndex(0, 0)).toBe(-1);
   });
 
   it('smoothly blends target toward traveler while following', () => {

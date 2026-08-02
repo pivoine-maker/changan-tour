@@ -290,19 +290,9 @@ button {
 }
 
 .quest-panel {
-  position: absolute;
-  z-index: 2;
-  top: 96px;
-  left: 26px;
   display: grid;
-  width: 292px;
   gap: 10px;
-  padding: 14px;
-  border: 1px solid rgba(232, 198, 144, 0.18);
-  border-radius: 9px;
-  background: rgba(24, 17, 14, 0.78);
-  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.25);
-  backdrop-filter: blur(12px);
+  padding: 24px;
 }
 
 .quest-panel h2,
@@ -645,12 +635,71 @@ button {
   z-index: 3;
   display: grid;
   min-height: 0;
-  grid-template-rows: auto 2px auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
   border-left: 1px solid var(--line);
   background:
     linear-gradient(rgba(35, 25, 20, 0.98), rgba(24, 17, 14, 0.98)),
     repeating-linear-gradient(0deg, transparent 0 3px, rgba(255, 255, 255, 0.01) 3px 4px);
   box-shadow: -18px 0 50px rgba(0, 0, 0, 0.2);
+}
+
+.archive-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.archive-tab {
+  position: relative;
+  padding: 11px 8px;
+  border: 0;
+  color: #806b52;
+  background: transparent;
+  font-family: "Noto Serif SC", serif;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+}
+
+.archive-tab::after {
+  position: absolute;
+  right: 18%;
+  bottom: -1px;
+  left: 18%;
+  height: 2px;
+  content: "";
+  opacity: 0;
+  background: linear-gradient(90deg, #9b4937, #d4a455);
+  transition: 160ms ease;
+}
+
+.archive-tab:hover,
+.archive-tab.is-active {
+  color: #e0c18e;
+}
+
+.archive-tab.is-active::after {
+  opacity: 1;
+}
+
+.sidebar-view {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-color: #67503c transparent;
+  scrollbar-width: thin;
+}
+
+.sidebar-view[hidden] {
+  display: none;
+}
+
+#archive-view {
+  grid-template-rows: 2px auto minmax(0, 1fr);
+}
+
+#archive-view.is-active {
+  display: grid;
 }
 
 .archive-header {

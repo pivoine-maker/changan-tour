@@ -14,6 +14,7 @@ interface AppUiOptions {
   root: HTMLElement;
   onResetView: () => void;
   onLocateTraveler: () => void;
+  onLocateNpc: () => void;
   onClearProgress: () => void;
   onZoomIn: () => void;
   onZoomOut: () => void;
@@ -49,6 +50,7 @@ export function createAppUi(options: AppUiOptions): AppUi {
           <div class="era-chip"><span class="status-dot"></span>解释性历史复原</div>
           <div class="progress-copy"><strong id="progress-count">0 / ${discoveries.length}</strong><span>考古发现</span></div>
           <button class="find-traveler-button" id="locate-traveler" type="button" aria-label="一键找到旅人"><span>◎</span>找到旅人</button>
+          <button class="find-traveler-button" id="locate-npc" type="button" aria-label="循环找到 NPC"><span>◇</span>找到 NPC</button>
           <button class="icon-button" id="reset-view" type="button" aria-label="重置视角">↺</button>
         </div>
       </header>
@@ -61,14 +63,6 @@ export function createAppUi(options: AppUiOptions): AppUi {
             <span class="location-pin">◆</span>
             <div><small>当前区域</small><strong>长安全城</strong></div>
           </div>
-          <aside class="quest-panel" aria-label="当前寻宝任务">
-            <p class="overline">QUEST · 长安寻宝</p>
-            <h2 id="quest-title">等待任务</h2>
-            <p id="quest-subtitle">靠近 NPC 或发光线索推进章节。</p>
-            <div class="quest-objective"><span>当前目标</span><strong id="quest-objective">从西门进入长安</strong><small id="quest-instruction">沿街探索，寻找第一位引路人。</small></div>
-            <div class="quest-meter"><span id="quest-meter-bar"></span></div>
-            <section class="clue-bag" aria-label="线索背包"><h3>线索背包</h3><div id="clue-list"></div></section>
-          </aside>
           <div class="position-readout" aria-live="polite">
             <span>旅人方位</span><strong id="position-text">西门 · 起点</strong>
           </div>
@@ -91,13 +85,29 @@ export function createAppUi(options: AppUiOptions): AppUi {
           <div class="archive-header">
             <div>
               <p class="overline">FIELD ARCHIVE · 实地档案</p>
-              <h2>考古发现</h2>
+              <h2>长安探索</h2>
             </div>
             <button class="text-button" id="clear-progress" type="button">清除记录</button>
           </div>
-          <div class="archive-progress"><span id="progress-bar"></span></div>
-          <div class="discovery-list" id="discovery-list"></div>
-          <article class="archive-card" id="archive-card"></article>
+          <div class="archive-tabs" role="tablist" aria-label="右侧内容切换">
+            <button class="archive-tab is-active" id="tab-quest" type="button" role="tab" aria-controls="quest-view" aria-selected="true">寻宝任务</button>
+            <button class="archive-tab" id="tab-archive" type="button" role="tab" aria-controls="archive-view" aria-selected="false">考古发现</button>
+          </div>
+          <section class="sidebar-view is-active" id="quest-view" role="tabpanel" aria-labelledby="tab-quest">
+            <aside class="quest-panel" aria-label="当前寻宝任务">
+              <p class="overline">QUEST · 长安寻宝</p>
+              <h2 id="quest-title">等待任务</h2>
+              <p id="quest-subtitle">靠近 NPC 或发光线索推进章节。</p>
+              <div class="quest-objective"><span>当前目标</span><strong id="quest-objective">从西门进入长安</strong><small id="quest-instruction">沿街探索，寻找第一位引路人。</small></div>
+              <div class="quest-meter"><span id="quest-meter-bar"></span></div>
+              <section class="clue-bag" aria-label="线索背包"><h3>线索背包</h3><div id="clue-list"></div></section>
+            </aside>
+          </section>
+          <section class="sidebar-view" id="archive-view" role="tabpanel" aria-labelledby="tab-archive" hidden>
+            <div class="archive-progress"><span id="progress-bar"></span></div>
+            <div class="discovery-list" id="discovery-list"></div>
+            <article class="archive-card" id="archive-card"></article>
+          </section>
           <footer class="archive-footer">
             <span>史料、考古与空间推演共同构成</span>
             <span>Prototype · 2026</span>
@@ -109,6 +119,7 @@ export function createAppUi(options: AppUiOptions): AppUi {
 
   const resetViewButton = requireElement<HTMLButtonElement>(options.root, '#reset-view');
   const locateTravelerButton = requireElement<HTMLButtonElement>(options.root, '#locate-traveler');
+  const locateNpcButton = requireElement<HTMLButtonElement>(options.root, '#locate-npc');
   const zoomInButton = requireElement<HTMLButtonElement>(options.root, '#zoom-in');
   const zoomOutButton = requireElement<HTMLButtonElement>(options.root, '#zoom-out');
   const clearProgressButton = requireElement<HTMLButtonElement>(options.root, '#clear-progress');
@@ -125,6 +136,10 @@ export function createAppUi(options: AppUiOptions): AppUi {
   const questMeterBar = requireElement<HTMLElement>(options.root, '#quest-meter-bar');
   const clueList = requireElement<HTMLElement>(options.root, '#clue-list');
   const npcDialogue = requireElement<HTMLElement>(options.root, '#npc-dialogue');
+  const tabQuest = requireElement<HTMLButtonElement>(options.root, '#tab-quest');
+  const tabArchive = requireElement<HTMLButtonElement>(options.root, '#tab-archive');
+  const questView = requireElement<HTMLElement>(options.root, '#quest-view');
+  const archiveView = requireElement<HTMLElement>(options.root, '#archive-view');
   let discoveredIds: DiscoveryId[] = [];
   let selectedId: DiscoveryId | null = null;
   let toastTimer = 0;
@@ -133,6 +148,9 @@ export function createAppUi(options: AppUiOptions): AppUi {
 
   resetViewButton.addEventListener('click', options.onResetView);
   locateTravelerButton.addEventListener('click', options.onLocateTraveler);
+  locateNpcButton.addEventListener('click', options.onLocateNpc);
+  tabQuest.addEventListener('click', () => setSidebarTab('quest'));
+  tabArchive.addEventListener('click', () => setSidebarTab('archive'));
   bindRepeatButton(zoomInButton, options.onZoomIn);
   bindRepeatButton(zoomOutButton, options.onZoomOut);
   clearProgressButton.addEventListener('click', () => {
@@ -178,6 +196,7 @@ export function createAppUi(options: AppUiOptions): AppUi {
       return;
     }
     selectedId = id;
+    setSidebarTab('archive');
     render();
   }
 
@@ -273,6 +292,18 @@ export function createAppUi(options: AppUiOptions): AppUi {
     showNpcDialogue,
     showQuestToast
   };
+
+  function setSidebarTab(tab: 'quest' | 'archive'): void {
+    const questActive = tab === 'quest';
+    tabQuest.classList.toggle('is-active', questActive);
+    tabArchive.classList.toggle('is-active', !questActive);
+    tabQuest.setAttribute('aria-selected', String(questActive));
+    tabArchive.setAttribute('aria-selected', String(!questActive));
+    questView.classList.toggle('is-active', questActive);
+    archiveView.classList.toggle('is-active', !questActive);
+    questView.hidden = !questActive;
+    archiveView.hidden = questActive;
+  }
 }
 
 function getQuestCompletionPercent(view: QuestProgressView): number {

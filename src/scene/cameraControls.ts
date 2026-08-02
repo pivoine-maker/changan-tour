@@ -39,6 +39,26 @@ export function getTravelerCameraRig(traveler: Vector3Like, heading: number): Tr
   };
 }
 
+export function getNpcCameraRig(npc: Vector3Like): TravelerCameraRig {
+  return {
+    target: {
+      x: npc.x,
+      y: npc.y + 0.7,
+      z: npc.z
+    },
+    yaw: Math.PI * 0.72,
+    pitch: 0.38,
+    distance: 42
+  };
+}
+
+export function getNextNpcIndex(currentIndex: number, total: number): number {
+  if (total <= 0) {
+    return -1;
+  }
+  return (currentIndex + 1) % total;
+}
+
 export interface FollowState {
   manuallyExploring: boolean;
   followTraveler: boolean;

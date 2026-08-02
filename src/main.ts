@@ -30,6 +30,12 @@ const ui = createAppUi({
   root: app,
   onResetView: () => scene?.resetView(),
   onLocateTraveler: () => scene?.locateTraveler(),
+  onLocateNpc: () => {
+    const npc = scene?.locateNextNpc();
+    if (npc) {
+      ui.showQuestToast(npc.name, npc.role);
+    }
+  },
   onZoomIn: () => scene?.zoomIn(),
   onZoomOut: () => scene?.zoomOut(),
   onClearProgress: () => {
