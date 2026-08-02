@@ -30,7 +30,7 @@
 
 ### 缩放与观察控制示意
 
-![缩放与观察控制示意](docs/images/readme-zoom-controls.png)
+<img width="2528" height="1400" alt="image" src="https://github.com/user-attachments/assets/69188eca-3ad2-4c28-b41c-6a4ceec5ec79" />
 
 ## 当前内容
 
